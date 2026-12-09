@@ -450,24 +450,25 @@ function renderCol(){
 }
 
 /* ---------- Order of operation (EBS poster): avoid over-dilution ---------- */
-const STEPN=['','Layer','Stir & julep','Roll','Shake & fine strain','Shake & strain','Build','Churn'];
-const stepOf=m=>/Layer/i.test(m)?1:/Churn/i.test(m)?7:/Stir & julep/i.test(m)?2:/Roll/i.test(m)?3:/fine strain/i.test(m)?4:/Shake/i.test(m)?5:6;
+/* Steps 1-7 are methods; 8 is the finish (champagne, float or sink); 9 is the Aperol Spritz, built in order after everything else. */
+const STEPN=['','Layer','Stir & julep','Roll','Shake & fine strain','Shake & strain','Build','Churn','Champagne / prosecco / float (or sink)','Build in order'];
+const stepOf=m=>/Build in order/i.test(m)?9:/Layer/i.test(m)?1:/Churn/i.test(m)?7:/Stir & julep/i.test(m)?2:/Roll/i.test(m)?3:/fine strain/i.test(m)?4:/Shake/i.test(m)?5:6;
 const ICEN=['no ice','cubed','crushed'];
 const iceOf=d=>/^None/i.test(d.ice)?0:/^Crushed/i.test(d.ice)?2:1;
-const finOf=d=>d.ing.some(i=>/\(float\)/i.test(i[0])||(/champagne|prosecco/i.test(i[0])&&!/side/i.test(i[1])&&!/^\d+$/.test(i[1])))?1:0;
+const finOf=d=>d.ing.some(i=>/\((float|sink)\)/i.test(i[0])||(/champagne|prosecco/i.test(i[0])&&!/side/i.test(i[1])&&!/^\d+$/.test(i[1])))?1:0;
 /* a and b with their calling positions; negative = a is made first */
 const cmpMake=(a,ia,b,ib)=>(stepOf(a.method)-stepOf(b.method))||(iceOf(a)-iceOf(b))||(finOf(b)-finOf(a))||(ia-ib);
 const whyFirst=(a,b)=>{const sa=stepOf(a.method),sb=stepOf(b.method),ia=iceOf(a),ib=iceOf(b);
  if(sa!==sb)return `${a.name} (${STEPN[sa]}, step ${sa}) is made before ${b.name} (${STEPN[sb]}, step ${sb})`;
  if(ia!==ib)return `Both ${STEPN[sa].toLowerCase()}: ${a.name} (${ICEN[ia]}) is made before ${b.name} (${ICEN[ib]}). Crushed is made last.`;
- if(finOf(a)!==finOf(b))return `Same method and ice: ${a.name} has a float or champagne, so it's made first`;
+ if(finOf(a)!==finOf(b))return `Same method and ice: ${a.name} has a float, sink or champagne, so it's made first`;
  return `Same method and ice: ${a.name} was called first, so it's made first`};
 function orderView(){
  const li=(n,t,ds)=>`<li style="margin:0 0 10px"><b>${n} · ${t}</b>${ds?`<div class="muted" style="font-size:14px">${ds}</div>`:''}</li>`;
  const list=s=>D.filter(d=>stepOf(d.method)===s).map(d=>d.name).join(', ');
  $('#view').innerHTML=`<div class="card"><h2 style="font-size:28px">Order of operation</h2><p class="meta">Main goal: avoid over-dilution. When several drinks are ordered, make them in this order. The drink made first sits on the right, because you work right to left.</p>
- <ol style="list-style:none;padding:0;margin:16px 0 0">${[1,2,3,4,5,6,7].map(s=>li(s,STEPN[s],list(s))).join('')}${li(8,'Champagne / prosecco / float (+ strain)','Finished here: '+D.filter(finOf).map(d=>d.name).join(', '))}${li(9,'Garnish','Every drink, last thing before serving')}${li(10,'Serve & smile','')}</ol></div>
- <div class="tip"><b>When two drinks tie, use the priorities in order.</b><br>1. Method: the step above.<br>2. Ice: no ice → cubed → crushed. Crushed is made last.<br>3. Float or champagne: that drink is made first (check this one with your instructor).<br>4. Still tied: make them in the order they were called.</div>`;
+ <ol style="list-style:none;padding:0;margin:16px 0 0">${[1,2,3,4,5,6,7].map(s=>li(s,STEPN[s],list(s))).join('')}${li(8,STEPN[8],'Finished here: '+D.filter(finOf).map(d=>d.name).join(', '))}${li(9,STEPN[9],list(9))}${li(10,'Garnish','Every drink, last thing before serving')}${li(11,'Serve & smile','')}</ol></div>
+ <div class="tip"><b>When two drinks tie, use the priorities in order.</b><br>1. Method: the step above.<br>2. Ice: no ice → cubed → crushed. Crushed is made last.<br>3. Float, sink or champagne: that drink is made first (check this one with your instructor).<br>4. Still tied: make them in the order they were called.</div>`;
 }
 /* ---------- Rounds ---------- */
 const R={n:4,phase:'setup'};
@@ -486,7 +487,7 @@ function placeR(src,dst){
  R.sel=null;renderR();
 }
 function renderR(){
- const v=$('#view'),how=`<div class="tip"><b>The technique.</b> (1) Say the order back out loud. (2) Glasses down immediately, in order of making: the drink you make first on the right, the last on the left, because you work right to left. Order of operation: layer, stir, roll, shake & fine strain, shake & strain, build, churn; ties go by ice (no ice → cubed → crushed), then float or champagne, then the order they were called. (3) Touch each glass and name it once. From now on the glasses hold the order, not your head. (4) Mid-make, glance at the glass and its position; don't try to replay the ticket.</div>`;
+ const v=$('#view'),how=`<div class="tip"><b>The technique.</b> (1) Say the order back out loud. (2) Glasses down immediately, in order of making: the drink you make first on the right, the last on the left, because you work right to left. Order of operation: layer, stir, roll, shake & fine strain, shake & strain, build, churn; ties go by ice (no ice → cubed → crushed), then float, sink or champagne, then the order they were called. (3) Touch each glass and name it once. From now on the glasses hold the order, not your head. (4) Mid-make, glance at the glass and its position; don't try to replay the ticket.</div>`;
  if(R.phase==='setup'){v.innerHTML=`<div class="card"><h2>Take a round</h2><p class="meta">A ticket comes in, you place the glasses in order of making from memory, then you get asked which drink is where while you're "making" them, with spec questions in between to pull your attention away, like at the station.</p>
  <div class="grp"><h3>Drinks per round</h3><div class="opts">${[2,3,4].map(n=>`<button class="b ${R.n===n?'sel':''}" data-rn="${n}">${n}</button>`).join('')}</div></div>
  <div class="row"><button class="go" id="rcall">Call the order</button></div></div>${how}`;return}
@@ -507,7 +508,7 @@ function renderR(){
   for(let k=0;k<R.make.length-1;k++){const a=R.make[k],b=R.make[k+1],pa=R.slots.indexOf(a.name),pb=R.slots.indexOf(b.name);if(pa<0||pb<0)continue;if(pa<pb)msg.push(whyFirst(a,b)+', so it sits to the right.')}
   R.sc.names=R.slots.filter(n=>names.includes(n)).length;R.sc.order=!msg.length;
   const cls=R.slots.map((n,i)=>n===R.ref[i].name?'ok':'bad');
-  v.innerHTML=`<div class="card"><div class="q">Your order</div>${slots(R.slots,cls)}<div class="muted">Correct order:</div>${slots(R.ref.map(d=>`${d.name}<br><span class="muted">step ${stepOf(d.method)} · ${ICEN[iceOf(d)]}${finOf(d)?' · float/champagne':''}</span>`))}
+  v.innerHTML=`<div class="card"><div class="q">Your order</div>${slots(R.slots,cls)}<div class="muted">Correct order:</div>${slots(R.ref.map(d=>`${d.name}<br><span class="muted">step ${stepOf(d.method)} · ${ICEN[iceOf(d)]}${finOf(d)?' · float/sink/champagne':''}</span>`))}
   <div class="res ${msg.length?'bad':'ok'}"><div class="score">${msg.length?msg.length+' to fix':'Perfect order.'}</div>${msg.length?`<ul>${msg.map(m=>`<li>${m}</li>`).join('')}</ul>`:''}</div>
   <div class="row"><button class="go" id="rcommon">Next: shared bottles</button></div></div>`;return}
  if(R.phase==='common'||R.phase==='commonres'){
