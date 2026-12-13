@@ -108,7 +108,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .dpool{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:8px;border-radius:8px;border:1.5px solid var(--line)}.dpool .dchip{margin-top:0}
 span.jig{display:inline-block;vertical-align:middle;font:700 12px Inter,sans-serif;text-transform:none;letter-spacing:0;padding:3px 8px;border-radius:999px;background:var(--ink);color:var(--bg);margin-left:6px}
 mark.hly{background:#f7e04a;color:#1b1414;border-radius:3px;padding:0 2px}mark.hlg{background:#7fd65a;color:#1b1414;border-radius:3px;padding:0 2px}
-.qf{flex:none;width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--mute);font:800 16px Archivo,sans-serif;cursor:pointer}.qf.on{background:var(--red);border-color:var(--red);color:#fff}
+.qf{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--mute);font:800 16px Archivo,sans-serif;cursor:pointer}.qf.on{background:var(--red);border-color:var(--red);color:#fff;cursor:default}
 @media (prefers-reduced-motion:no-preference){.res,.spec{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
 <header class="band"><div class="wrap">
@@ -337,7 +337,7 @@ function strip(){
 const variHTML=d=>(d.vari||[]).map(v=>v[0]?`<b>${v[0]}</b>: ${v[1]}`:v[1]).join('<br>');
 const specHTML=d=>`<div class="card spec"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px"><h2 style="font-size:22px">${d.name}${JIG(d)?' <span class="jig">Jigger</span>':''}</h2>${qBtn(d)}</div>${dots(d,'cdots')}<dl><dt>Glass</dt><dd>${d.glass}</dd><dt>Ice</dt><dd>${d.ice}</dd><dt>Method</dt><dd>${d.method}</dd></dl>
 <table><tr><th>Ingredient</th><th class="n">Amount</th></tr>${d.ing.map(i=>`<tr><td>${HL(i[0])}</td><td class="n">${fmt(i[1])}</td></tr>`).join('')}</table>
-<dl><dt>Garnish</dt><dd>${d.garnish}</dd>${d.vari?`<dt>Optional</dt><dd>${variHTML(d)}</dd>`:''}</dl></div>`;
+<dl><dt>Garnish</dt><dd>${d.garnish}</dd>${ASK[d.name]?`<dt>Ask the guest</dt><dd>${ASK[d.name].join(' ')}</dd>`:''}${d.vari?`<dt>Optional</dt><dd>${variHTML(d)}</dd>`:''}</dl></div>`;
 
 /* ---------- Fill the card: typed recall, checked against the vocabulary ---------- */
 const nz=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\((float|sink)\)/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
@@ -359,7 +359,7 @@ function renderDrill(){
  ${R?`<div class="ans ${R.ingOk?'okc':'badc'}">${R.ingOk?'✓ All ingredients right':'Correct: '+d.ing.map(i=>`${i[0]} ${fmt(i[1])}`).join(' · ')}</div>`:''}</div>
  ${fieldRow('garnish','Garnish')}
  <div class="row">${checked?'<button class="go" id="next">Next cocktail</button>':'<button class="go" id="check">Check my card</button><button class="go alt" id="skip">Skip</button>'}</div>
- ${R?`<div class="res ${R.all?'ok':'bad'}"><div class="score">${R.all?'Perfect card.':R.miss+' to fix'}</div></div><div class="tip"><b>${FAM[d.fam].name}:</b> ${FAM[d.fam].tpl}<br><b>${d.name}:</b> ${d.diff}</div>`:''}</div>`;
+ ${R?`<div class="res ${R.all?'ok':'bad'}"><div class="score">${R.all?'Perfect card.':R.miss+' to fix'}</div></div><div class="tip"><b>${FAM[d.fam].name}:</b> ${FAM[d.fam].tpl}<br><b>${d.name}:</b> ${d.diff}${ASK[d.name]?`<br><b>Ask the guest:</b> ${ASK[d.name].join(' ')}`:''}</div>`:''}</div>`;
  document.querySelectorAll('#view input.ti').forEach(paint);
 }
 function paint(el){const st=vstate(el.dataset.voc,el.value);el.classList.toggle('vgood',st==='good');el.classList.toggle('vbad',st==='bad');el.parentNode.classList.toggle('showerr',st==='bad')}
@@ -638,11 +638,13 @@ function setMode(m){
 }
 
 /* ---------- School rules (EBS "Studying 101/102"), checked against all 66 ---------- */
-S.qs=S.qs||[];
-const qBtn=d=>`<button class="qf ${S.qs.includes(d.id)?'on':''}" data-q="${d.id}" aria-label="Question about ${d.name}" title="Mark: ask the instructor">?</button>`;
+/* ASK is the only place that says which drinks the guest chooses on. Spec cards, Fill card feedback and Rules read it. */
+const ASK={'Spirit & Mixer':['Which spirit?','Which mixer?','Lemon wedge, lime wedge or no garnish?'],'Dry Martini':['Gin or vodka?','Olives or lemon zest?'],'Sazerac':['Cognac or rye?'],'Americano':['Orange zest or orange slice?'],'Negroni':['Orange zest or orange slice?'],'Whiskey Sour':['Straight up (sour glass, no ice, fine strain) or on the rocks (rocks glass, cubed, strain)?'],'Bloody Mary':['With ice or without?']};
+Object.keys(ASK).filter(n=>!D.some(d=>d.name===n)).forEach(n=>console.error(`ASK: "${n}" is not a drink in D`));
+const qBtn=d=>ASK[d.name]?`<span class="qf on" title="Ask the guest" aria-label="Ask the guest">?</span>`:'';
 function rulesView(){
  const sec=(h,b)=>`<section class="fam"><h3>${h}</h3><div style="margin-top:8px;max-width:75ch">${b}</div></section>`;
- const qd=D.filter(d=>S.qs.includes(d.id)),jg=D.filter(JIG);
+ const jg=D.filter(JIG);
  $('#view').innerHTML=`<div class="card"><h2 style="font-size:28px">School rules</h2><p class="meta">From your school's study slides. Each rule has been checked against all 66 recipes; the exceptions are listed so you know where a rule stops working.</p></div>
  ${sec('1. Three ingredients: alcohol + citrus + sweetener',`Most cocktails are a base (one spirit, or spirit + liqueur), a citrus (usually lemon or lime) and a sweetener (usually sugar syrup).<br><b>Sugar is half the citrus or less.</b> True for every drink that has both, except the <b>Lemon Drop</b> (10 lemon, 10 sugar). The Paloma looks like an exception (10 lime, 10 sugar) but its 60 pink grapefruit is citrus too.`)}
  ${sec('2. Which citrus?',`<b>Whisky & cognac → ${HL('lemon')}.</b> Always: Side Car, Whiskey Sour, Continental Sour, Lynchburg Lemonade.<br><b>Rum & tequila → ${HL('lime')}.</b> Always (mezcal and cachaça too), with one exception: <b>Long Island Iced Tea</b> uses ${HL('lemon')}.<br><b>Highball + build → ${HL('lime')}.</b> Every built highball with citrus: Cuba Libre, Moscow Mule, El Diablo, Dark & Stormy.<br><b>Gin and vodka have no rule</b>, so learn these:<br>· Gin + ${HL('lemon')}: Tom Collins, White Lady, Clover Club, Gin Basil Smash, Bramble, French 75<br>· Gin + ${HL('lime')}: Southside, Last Word, Singapore Sling<br>· Vodka + ${HL('lemon')}: Apple Martini, Lemon Drop, Bloody Mary<br>· Vodka + ${HL('lime')}: Moscow Mule, Cosmopolitan, Kamikaze, Pornstar Martini`)}
@@ -654,14 +656,13 @@ function rulesView(){
  </tbody></table><p class="muted" style="margin-top:8px">Bonus, not on the slide: shake & strain is also usually 60 (Tom Collins, Paloma, Lynchburg, Piña Colada, Amaretto Sour, Bramble, Mai Tai, and the muddled ones). Exceptions: Long Island 100, Zombie 50, Screaming Orgasm 40, Singapore Sling 40.</p>`)}
  ${sec('4. The two big patterns',`<b>Sour pattern, 60 / 30 / 15</b> (alcohol / citrus / sweetener): Daiquiri, Southside, Gin Basil Smash, Tom Collins, Whiskey Sour, Clover Club. Close relatives: Amaretto Sour (only 10 sugar, the amaretto is sweet), Continental Sour (+ port float). In Clover Club the 15 sweetener is raspberry purée.<br><b>Added liqueur pattern, 40 / 20 / 30 / 10</b> (base / liqueur / citrus / sweetener): White Lady, Side Car, Margarita, Apple Martini. The <b>Cosmopolitan</b> is in it too: cranberry juice replaces the sweetener (40 citron vodka, 20 triple sec, 10 lime, 30 cranberry).`)}
  ${sec('5. The school\'s small sets',`· <b>Alcohol, citrus, fill:</b> Cuba Libre, Moscow Mule, El Diablo, Dark & Stormy<br>· <b>Same 40-20 base</b> (vodka + coffee liqueur): Black Russian, White Russian, Espresso Martini<br>· <b>Same 20-20 base</b> (vodka + peach liqueur): Woo Woo, Sex on the Beach<br>· <b>Same ingredients</b> (40 gin, 20 lemon, 10 sugar): Bramble, French 75`)}
- ${sec('6. Study habits from the slides',`· ${HL('Lemon juice')} is highlighted yellow and ${HL('lime juice')} green everywhere in Learn mode.<br>· "Draw a jigger by every cocktail that needs it": you free-pour most drinks, but <b>stirred drinks (stir & julep strain) are measured with the jigger into the mixing glass</b>, never free-poured into it. That's ${jg.length} drinks: ${jg.map(d=>d.name).join(', ')}. Their spec cards carry a <b>Jigger</b> tag. (The Americano is built & stirred in its glass, so it's free-poured.)<br>· "Draw a ? next to anything you have a question about": tap the <b>?</b> on any spec card. Your marked drinks collect below.`)}
- ${sec(`My questions (${qd.length})`,qd.length?`<div class="grid">${qd.map(specHTML).join('')}</div>`:'<p class="muted">Nothing marked yet. Tap the ? on a spec card in Spec book.</p>')}`;
+ ${sec('6. Study habits from the slides',`· ${HL('Lemon juice')} is highlighted yellow and ${HL('lime juice')} green everywhere in Learn mode.<br>· "Draw a jigger by every cocktail that needs it": you free-pour most drinks, but <b>stirred drinks (stir & julep strain) are measured with the jigger into the mixing glass</b>, never free-poured into it. That's ${jg.length} drinks: ${jg.map(d=>d.name).join(', ')}. Their spec cards carry a <b>Jigger</b> tag. (The Americano is built & stirred in its glass, so it's free-poured.)<br>· "Draw a ? next to anything you have a question about": the ? marks drinks where <b>the guest has to choose</b>. Ask before you make them. Their spec cards show a ? and an "Ask the guest" line.`)}
+ ${sec(`Ask the guest (${Object.keys(ASK).length})`,`These have options on the card. Ask before you make them:<ul style="margin:8px 0 0;padding-left:20px">${Object.entries(ASK).map(([n,q])=>`<li><b>${n}</b>: ${q.join(' ')}</li>`).join('')}</ul><p class="muted" style="margin-top:8px">Glass alternatives (copper mug, tiki mug, hurricane, sling, wine glass, julep cup) are your choice, not the guest's, so they aren't marked.</p>`)}`;
 }
 const V={drill,quick,flash,cat:catQ,book,col:colQ,stn,smap,cchart,order:orderView,rules:rulesView,round:()=>{R.phase='setup';renderR()}};let view='drill';
 function go(v){view=v;if(S.mode){S.lt=S.lt||{};S.lt[S.mode]=v;save()}ST.tok++;try{speechSynthesis.cancel()}catch(e){}$('#filt').style.display=['smap','cchart','col','order','rules'].includes(v)?'none':'';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));V[v]()}
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,#flipc');if(!t)return;
- if(t.dataset.q){const id=t.dataset.q;S.qs=S.qs.includes(id)?S.qs.filter(x=>x!==id):S.qs.concat(id);save();const y=window.scrollY;V[view]();try{window.scrollTo(0,y)}catch(e){}return}
  if(t.dataset.toggle)return setMode(S.mode==='practice'?'learn':'practice');
  if(t.dataset.v&&t.closest('#nav'))return go(t.dataset.v);
  if(t.dataset.day){const n=t.dataset.day;if(n==='all')S.days=DAYS.slice();else{const k=+n;if(S.days.length===DAYS.length)S.days=[k];else S.days=S.days.includes(k)?(S.days.length>1?S.days.filter(x=>x!==k):S.days):S.days.concat(k)}save();strip();return go(view)}
