@@ -107,7 +107,7 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .dchip.dsel{outline:3px solid var(--red);outline-offset:2px}
 .dpool{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:8px;border-radius:8px;border:1.5px solid var(--line)}.dpool .dchip{margin-top:0}
 span.jig{display:inline-block;vertical-align:middle;font:700 12px Inter,sans-serif;text-transform:none;letter-spacing:0;padding:3px 8px;border-radius:999px;background:var(--ink);color:var(--bg);margin-left:6px}
-mark.hly{background:#f7e04a;color:#1b1414;border-radius:3px;padding:0 2px}mark.hlg{background:#7fd65a;color:#1b1414;border-radius:3px;padding:0 2px}
+mark.hly,mark.hlg,mark.tape{border-radius:3px;padding:0 3px}mark.tape{display:inline-block;white-space:nowrap;padding:2px 7px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}mark.tape.mix{color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill}
 .qf{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--mute);font:800 16px Archivo,sans-serif;cursor:pointer}.qf.on{background:var(--red);border-color:var(--red);color:#fff;cursor:default}
 @media (prefers-reduced-motion:no-preference){.res,.spec{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
@@ -336,7 +336,7 @@ function strip(){
 }
 const variHTML=d=>(d.vari||[]).map(v=>v[0]?`<b>${v[0]}</b>: ${v[1]}`:v[1]).join('<br>');
 const specHTML=d=>`<div class="card spec"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px"><h2 style="font-size:22px">${d.name}${JIG(d)?' <span class="jig">Jigger</span>':''}</h2>${qBtn(d)}</div>${dots(d,'cdots')}<dl><dt>Glass</dt><dd>${d.glass}</dd><dt>Ice</dt><dd>${d.ice}</dd><dt>Method</dt><dd>${d.method}</dd></dl>
-<table><tr><th>Ingredient</th><th class="n">Amount</th></tr>${d.ing.map(i=>`<tr><td>${HL(i[0])}</td><td class="n">${fmt(i[1])}</td></tr>`).join('')}</table>
+<table><tr><th>Ingredient</th><th class="n">Amount</th></tr>${d.ing.map(i=>`<tr><td>${ingHTML(i[0])}</td><td class="n">${fmt(i[1])}</td></tr>`).join('')}</table>
 <dl><dt>Garnish</dt><dd>${d.garnish}</dd>${ASK[d.name]?`<dt>Ask the guest</dt><dd>${ASK[d.name].join(' ')}</dd>`:''}${d.vari?`<dt>Optional</dt><dd>${variHTML(d)}</dd>`:''}</dl></div>`;
 
 /* ---------- Fill the card: typed recall, checked against the vocabulary ---------- */
@@ -554,6 +554,15 @@ const STN=[
 const SLOTS=STN.flatMap(z=>z.slots.map((x,i)=>({id:x[0],label:x[1],tape:x[2]||[],zone:z.id,pos:i+1})));
 const ALIAS={'aromatic bitters':'angostura (aromatic bitters)','peychaud\'s bitters':'peychaud\'s','coca-cola':'coke','coca cola':'coke','soda':'soda water','tonic':'tonic water','pink grapefruit juice':'grapefruit juice','milk':'milk / half & half','bloody mary pre-batch':'bloody mary pre-mix','grenadine (sink)':'grenadine','mint leaves':'mint / basil leaves','basil leaves':'mint / basil leaves','re\'al raspberry purée':'raspberry purée','foamer':'egg white','re\'al passionfruit purée':'passion fruit purée','coco re\'al coconut cream':'coconut cream','re\'al peach purée':'peach purée','gin or vodka':'gin','overproof rum':'overproof rum','dark rum':'bacardí 4','cognac or rye':'cognac','brandy':'cognac','blended scotch whisky':'blended scotch','amaretto':'amaretto liqueur','dark cacao liqueur':'dark crème de cacao','green chartreuse':'chartreuse','yellow chartreuse':'chartreuse','passionfruit liqueur':'passion fruit liqueur','cherry brandy':'cherry heering','dry vermouth':'martini extra dry','sweet vermouth':'martini rubino','brut champagne':'champagne','orgeat syrup':'orgeat syrup'};
 const slotFor=ing=>{const k=ing.toLowerCase().replace(/ \((float|sink)\)$/,'');const l=ALIAS[k]||k;return SLOTS.find(x=>x.label.toLowerCase()===l)};
+/* Tape colours come only from the station slots (STN). Spec cards and the lemon/lime highlights read them here.
+   Two colours split top / bottom, like two bands of tape on the bottle. */
+const TAPE=n=>{const sl=slotFor(n);return sl&&sl.tape.length?sl.tape:null};
+const TXT=x=>DARKTXT[x]?'#1b1414':'#fff',split=(c,f)=>`linear-gradient(to bottom,${f(c[0])} 50%,${f(c[c.length-1])} 50%)`;
+const tapeStyle=c=>`background:${split(c,x=>HEX[x])};color:${TXT(c[0])}`;
+/* if the two bands need different text colours (e.g. red over white), use white text with a dark outline */
+const ingHTML=n=>{const c=TAPE(n);return c?`<mark class="tape${TXT(c[0])===TXT(c[c.length-1])?'':' mix'}" style="${tapeStyle(c)}" title="Tape: ${c.join(' + ')}">${n}</mark>`:HL(n)};
+document.head.insertAdjacentHTML('beforeend',`<style>mark.hly{${tapeStyle(TAPE('Fresh lemon juice'))}}mark.hlg{${tapeStyle(TAPE('Fresh lime juice'))}}</style>`);
+CC.forEach(([n,c])=>{const t=TAPE(n)||TAPE('Fresh '+n)||TAPE(n+' syrup');if(!t)console.error(`Colour chart "${n}" has no station slot`);else if(t.join()!==c.join())console.error(`Colour chart "${n}" (${c.join('+')}) disagrees with its station tape (${t.join('+')})`)});
 S.st=S.st||{};S.zones=S.zones||['taped','rail'];
 const ST={mode:'call',tok:0};
 const med=a=>{if(!a||!a.length)return null;const b=a.slice().sort((x,y)=>x-y);return b[Math.floor(b.length/2)]};
