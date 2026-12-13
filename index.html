@@ -258,20 +258,19 @@ const GROUPS=[
   ['Espresso Martini','vodka + 20 coffee liqueur (the Black Russian\'s base) + 1 shot espresso + 10 sugar · 3 coffee beans'],
   ['Pornstar Martini','vodka + 20 passion fruit liqueur + 20 passion fruit purée + 20 lime + 10 vanilla, champagne shot on the side · dehydrated lime wheel'],
   ['Brandy Alexander','brandy + 20 dark cacao + 40 milk · grated nutmeg']]},
- {short:'S.F.S 60/30/15',name:'S.F.S 60/30/15',school:'School name: the sour pattern. The school also counts Tom Collins, Whiskey Sour and Clover Club as sour pattern drinks.',tpl:'Shake & fine strain · 60 spirit + 30 citrus + 15 sugar',m:[
-  ['Daiquiri','light rum, lime · coupe, no ice · no garnish'],
-  ['Southside','mint first · gin, lime · coupe, no ice · single mint leaf'],
-  ['Gin Basil Smash','Southside with basil and lemon · rocks, cubed · basil leaf']]},
- {short:'Shaken long',name:'Shaken long',school:'Tom Collins is a sour pattern drink (60/30/15) made long.',tpl:'Highball · cubed · shake & strain · then fill',m:[
-  ['Tom Collins','60 gin + 30 lemon + 15 sugar, soda fill · lemon wedge'],
+ {short:'Sour pattern 60/30/15',name:'Sour pattern 60/30/15',school:'School name: the sour pattern. Tom Collins, Whiskey Sour and Clover Club are the school\'s own examples; Amaretto Sour and Continental Sour are close relatives.',tpl:'60 base · 30 citrus · 15 sweetener, then the twist: straight, long, or with foamer',m:[
+  ['Daiquiri','Straight · light rum, lime · coupe, no ice · shake & fine strain · no garnish'],
+  ['Southside','Straight · mint first · gin, lime · coupe, no ice · shake & fine strain · single mint leaf'],
+  ['Gin Basil Smash','Straight · Southside with basil and lemon · rocks, cubed · shake & fine strain · basil leaf'],
+  ['Tom Collins','Long · gin, lemon, soda fill · highball, cubed · shake & strain · lemon wedge'],
+  ['Whiskey Sour','Foamer (5 dashes, dry shake first) + 2 dashes bitters · bourbon, lemon · sour glass, no ice, fine strain (or rocks, cubed, strain) · orange zest & cherry'],
+  ['Amaretto Sour','Foamer + 2 dashes bitters · amaretto, lemon · only 10 sugar (the amaretto is sweet) · rocks, cubed, strain · lemon wedge & cherry'],
+  ['Clover Club','Foamer, no bitters · gin, lemon · 15 raspberry purée instead of sugar · coupe, fine strain · 1 raspberry'],
+  ['Continental Sour','Foamer, no bitters · bourbon, lemon, 15 sugar, then 10 ruby port float · rocks, cubed · orange zest']]},
+ {short:'Shaken long',name:'Shaken long',tpl:'Highball · cubed · shake & strain · then fill',m:[
   ['Paloma','60 tequila + 60 pink grapefruit + 10 lime + 10 sugar, soda fill · salt rim & grapefruit slice'],
   ['Lynchburg Lemonade','40 Jack Daniel\'s + 20 triple sec + 20 lemon + 10 sugar, lemonade fill · lemon wedge'],
   ['Long Island Iced Tea','20 each vodka, light rum, gin, tequila, triple sec + 20 lemon + 10 sugar, cola fill · lemon wedge']]},
- {short:'Foamers',name:'Foamers',school:'School: these are sour pattern drinks (60 base, 30 citrus) with foamer added.',tpl:'Dry shake, then shake · 5 dashes foamer · 60 base · 30 lemon',m:[
-  ['Whiskey Sour','+ 2 dashes bitters · bourbon · 15 sugar · sour glass, no ice, fine strain (or rocks, cubed, strain) · orange zest & cherry'],
-  ['Amaretto Sour','+ 2 dashes bitters · amaretto · 10 sugar · rocks, cubed, strain · lemon wedge & cherry'],
-  ['Clover Club','No bitters, no sugar: 15 raspberry purée · gin · coupe, fine strain · 1 raspberry'],
-  ['Continental Sour','No bitters · bourbon · 15 sugar, then 10 ruby port float · rocks, cubed · orange zest']]},
  {short:'Stirred',name:'Stirred',tpl:'Stir & julep strain · 60 base + a modifier',m:[
   ['Dry Martini','1 barspoon dry vermouth + 60 gin or vodka · coupe · olives or lemon zest'],
   ['Gimlet','60 gin + 10 lime cordial · coupe · lime zest'],
@@ -294,10 +293,11 @@ const GROUPS=[
   ['French 75','Bramble\'s numbers, shaken: 40 gin + 20 lemon + 10 sugar, champagne fill · flute · lemon zest'],
   ['Classic Champagne Cocktail','bittered sugar cube + 20 cognac, champagne fill · flute · soak & build · no garnish'],
   ['Aperol Spritz','60 prosecco + 40 Aperol + 20 soda, built in order · rocks / wine glass, cubed · orange slice']]},
+ {short:'Shooters',name:'Shooters',tpl:'Shooter · no ice · shake & fine strain · 20 vodka + 10 + 10',m:[
+  ['Kamikaze','+ 10 triple sec + 10 lime · no garnish'],
+  ['Lemon Drop','+ 10 lemon + 10 sugar (the one drink where the sugar equals the citrus) · sugar-coated lemon wedge']]},
  {short:'Odd ones',name:'Odd ones',tpl:'No template. Learn each one as a short story.',m:[
   ['Screaming Orgasm','Rocks, cubed, shake & strain: 10 each vodka, coffee liqueur, amaretto, Baileys + 40 milk · no garnish'],
-  ['Kamikaze','Shooter, no ice, shake & fine strain: 20 vodka + 10 triple sec + 10 lime · no garnish'],
-  ['Lemon Drop','Shooter, no ice, shake & fine strain: 20 vodka + 10 lemon + 10 sugar · sugar-coated lemon wedge'],
   ['Hemingway Daiquiri','Coupe, no ice, shake & fine strain: 50 light rum + 10 maraschino + 20 lime + 20 grapefruit · 1 cherry'],
   ['Piña Colada','Highball / hurricane, cubed, shake & strain: 40 light rum, 20 coconut liqueur, 10 lime, 60 pineapple, 40 coconut cream · pineapple wedge & cherry'],
   ['Bloody Mary','Highball, cubed / none, roll: 40 vodka, 10 lemon, 120 Bloody Mary pre-mix · celery stick'],
@@ -318,7 +318,7 @@ const uniq=a=>[...new Set(a)],rnd=a=>a[Math.floor(Math.random()*a.length)];
 const fmt=a=>/^\d+$/.test(a)?a+' ml':a;
 const DAYS=uniq(D.map(d=>d.day)).sort((a,b)=>a-b);
 let S={};try{S=JSON.parse(localStorage.getItem('ebsDrill1')||'{}')}catch(e){}
-S.box=S.box||{};if(!S.g3){S.days=DAYS.slice();S.g3=1}S.days=S.days.filter(n=>DAYS.includes(n));if(!S.days.length)S.days=DAYS.slice();
+S.box=S.box||{};if(!S.g4){S.days=DAYS.slice();S.g4=1}S.days=S.days.filter(n=>DAYS.includes(n));if(!S.days.length)S.days=DAYS.slice();
 const save=()=>{try{localStorage.setItem('ebsDrill1',JSON.stringify(S))}catch(e){}};save();
 const box=id=>S.box[id]||0;
 const mark=(id,good)=>{S.box[id]=good?Math.min(5,box(id)+1):0;save();strip()};
