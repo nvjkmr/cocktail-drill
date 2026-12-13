@@ -106,6 +106,9 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .dchip{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 6px;margin-top:6px;font:600 13px/1.25 Inter,sans-serif;overflow-wrap:break-word;hyphens:auto;min-height:44px}
 .dchip.dsel{outline:3px solid var(--red);outline-offset:2px}
 .dpool{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:8px;border-radius:8px;border:1.5px solid var(--line)}.dpool .dchip{margin-top:0}
+span.jig{display:inline-block;vertical-align:middle;font:700 12px Inter,sans-serif;text-transform:none;letter-spacing:0;padding:3px 8px;border-radius:999px;background:var(--ink);color:var(--bg);margin-left:6px}
+mark.hly{background:#f7e04a;color:#1b1414;border-radius:3px;padding:0 2px}mark.hlg{background:#7fd65a;color:#1b1414;border-radius:3px;padding:0 2px}
+.qf{flex:none;width:44px;height:44px;min-height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--mute);font:800 16px Archivo,sans-serif;cursor:pointer}.qf.on{background:var(--red);border-color:var(--red);color:#fff}
 @media (prefers-reduced-motion:no-preference){.res,.spec{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style></head><body>
 <header class="band"><div class="wrap">
@@ -118,7 +121,8 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 <button data-v="book">Spec book</button>
 <button data-v="smap">Station</button>
 <button data-v="cchart">Colours</button>
-<button data-v="order">Order</button></div>
+<button data-v="order">Order</button>
+<button data-v="rules">Rules</button></div>
 <div class="nrow" id="nrP">
 <button data-v="drill">Fill card</button>
 <button data-v="quick">Quick fire</button>
@@ -214,9 +218,12 @@ const D=[
  {"id": "singap11", "name": "Singapore Sling", "glass": "Highball / sling", "ice": "Cubed", "method": "Shake & strain", "ing": [["Aromatic bitters", "1 dash"], ["Grenadine", "1 dash"], ["Bénédictine D.O.M.", "5"], ["Triple sec", "5"], ["Cherry brandy", "10"], ["Fresh lime juice", "10"], ["Gin", "20"], ["Pineapple juice", "80"]], "garnish": "Pineapple wedge & cherry"},
  {"id": "zombie11", "name": "Zombie", "glass": "Highball / tiki mug", "ice": "Crushed", "method": "Shake & strain", "ing": [["Aromatic bitters", "4 dashes"], ["Absinthe", "2 dashes"], ["Overproof rum", "10"], ["Grenadine", "10"], ["Dark rum", "20"], ["Light rum", "20"], ["Fresh lime juice", "20"], ["Cinnamon syrup", "20"], ["Grapefruit juice", "20"]], "garnish": "Mint sprig", "vari": [[null, "Add falernum and garnish with a cinnamon stick"]]}
 ];
+/* Jigger: stirred drinks (stir & julep strain) are measured, everything else free-poured. Used by spec cards and Rules. */
+const JIG=d=>/Stir & julep/i.test(d.method);
+const HL=t=>String(t).replace(/\b((?:fresh |pink )?(lemon|lime)(?: juice)?)\b(?! (?:zest|wedges?|spiral|wheel|slice|cordial))/gi,(m,a,b)=>`<mark class="${b.toLowerCase()==='lemon'?'hly':'hlg'}">${a}</mark>`).replace(/<mark class="hl[yg]">(pink )/gi,'$1<mark class="hlg">');
 /* ---------- Groups: by what's easy to remember, not by day ---------- */
 const GROUPS=[
- {short:'40 & Fill',name:'40 & Fill',tpl:'Highball · cubed · build · 40 spirit, fill with the mixer · lime wedge',m:[
+ {short:'40 & Fill',name:'40 & Fill',school:'School set inside it: alcohol, citrus, fill (Cuba Libre, Moscow Mule, Dark & Stormy; El Diablo is next door). Highball + build + citrus is always lime.',tpl:'Highball · cubed · build · 40 spirit, fill with the mixer · lime wedge',m:[
   ['Spirit & Mixer','Exact template: any spirit + any mixer · lemon/lime wedge or none'],
   ['Gin & Tonic','Exact template: gin, tonic'],
   ['Cuba Libre','+ 10 lime · light rum, cola'],
@@ -224,14 +231,14 @@ const GROUPS=[
   ['Moscow Mule','+ 20 lime · vodka, ginger beer · highball / copper mug'],
   ['Dark & Stormy','A Mule without vodka: 20 lime, ginger beer fill, then 40 dark rum floated · build & float'],
   ['Tequila Sunrise','Tequila, orange juice fill, then 10 grenadine sunk · build & sink · no garnish']]},
- {short:'Small pours & Fill',name:'Small pours & Fill',tpl:'Highball · cubed · build · small pours, then fill',m:[
+ {short:'Small pours & Fill',name:'Small pours & Fill',school:'School set: same 20-20 base (Woo Woo, Sex on the Beach).',tpl:'Highball · cubed · build · small pours, then fill',m:[
   ['Woo Woo','20 vodka + 20 peach liqueur, cranberry fill · lime wedge'],
   ['Sex on the Beach','Woo Woo + orange juice: cranberry and OJ fill in equal parts · no garnish'],
   ['El Diablo','30 tequila + 10 crème de cassis + 10 lime, ginger ale fill · lime wedge']]},
  {short:'RCB, no citrus',name:'RCB, no citrus',tpl:'RCB = Rocks · Cubed · Build · just bottles, no citrus',m:[
   ['Rusty Nail','30 blended Scotch + 30 Drambuie · lemon zest'],
   ['Godfather','30 blended Scotch + 30 amaretto · no garnish'],
-  ['Black Russian','40 vodka + 20 coffee liqueur · no garnish'],
+  ['Black Russian','40 vodka + 20 coffee liqueur (the same 40-20 base as the Espresso Martini) · no garnish'],
   ['White Russian','Black Russian + milk fill']]},
  {short:'Equal parts',name:'Equal parts',tpl:'Every pour the same size',m:[
   ['Negroni','20 × 3: sweet vermouth, Campari, gin · rocks, cubed · stir & julep strain · orange zest or slice'],
@@ -240,27 +247,27 @@ const GROUPS=[
   ['Naked & Famous','20 × 4: mezcal, Aperol, yellow Chartreuse, lime · coupe · shake & fine strain · no garnish'],
   ['Blood & Sand','20 × 4: blended Scotch, sweet vermouth, cherry brandy, orange juice · coupe · shake & fine strain · orange zest'],
   ['B52','20 × 3: coffee liqueur, Baileys, triple sec · shooter · layer in order · no garnish']]},
- {short:'40/20/30/10 Coupe',name:'40/20/30/10 Coupe',tpl:'Coupe · no ice · shake & fine strain · portions of 40, 20, 30 and 10, nothing else',m:[
+ {short:'40/20/30/10 Coupe',name:'40/20/30/10 Coupe',school:'School name: the added liqueur pattern. The Cosmopolitan is in it with cranberry replacing the sweetener.',tpl:'Coupe · no ice · shake & fine strain · portions of 40, 20, 30 and 10, nothing else',m:[
   ['White Lady','40 gin + 20 triple sec + 30 lemon + 10 sugar · lemon zest'],
   ['Margarita','40 tequila + 20 triple sec + 30 lime + 10 sugar · salt rim'],
   ['Side Car','40 cognac + 20 triple sec + 30 lemon + 10 sugar · sugar rim'],
   ['Apple Martini','40 vodka + 20 apple liqueur + 30 lemon + 10 sugar · lemon zest'],
-  ['Cosmopolitan','40 citron vodka + 20 triple sec, then 10 lime + 30 cranberry (the 10 and 30 swap, no sugar) · orange zest']]},
+  ['Cosmopolitan','40 citron vodka + 20 triple sec, then 10 lime + 30 cranberry: the cranberry replaces the sweetener and the citrus drops to 10 · orange zest']]},
  {short:'40/20 Flavoured Coupe',name:'40/20 Flavoured Coupe',tpl:'Coupe · no ice · shake & fine strain · 40 base + 20 liqueur + the flavour',m:[
   ['French Martini','vodka + 20 Chambord + 40 pineapple · 1 raspberry'],
-  ['Espresso Martini','vodka + 20 coffee liqueur + 1 shot espresso + 10 sugar · 3 coffee beans'],
+  ['Espresso Martini','vodka + 20 coffee liqueur (the Black Russian\'s base) + 1 shot espresso + 10 sugar · 3 coffee beans'],
   ['Pornstar Martini','vodka + 20 passion fruit liqueur + 20 passion fruit purée + 20 lime + 10 vanilla, champagne shot on the side · dehydrated lime wheel'],
   ['Brandy Alexander','brandy + 20 dark cacao + 40 milk · grated nutmeg']]},
- {short:'S.F.S 60/30/15',name:'S.F.S 60/30/15',tpl:'Shake & fine strain · 60 spirit + 30 citrus + 15 sugar',m:[
+ {short:'S.F.S 60/30/15',name:'S.F.S 60/30/15',school:'School name: the sour pattern. The school also counts Tom Collins, Whiskey Sour and Clover Club as sour pattern drinks.',tpl:'Shake & fine strain · 60 spirit + 30 citrus + 15 sugar',m:[
   ['Daiquiri','light rum, lime · coupe, no ice · no garnish'],
   ['Southside','mint first · gin, lime · coupe, no ice · single mint leaf'],
   ['Gin Basil Smash','Southside with basil and lemon · rocks, cubed · basil leaf']]},
- {short:'Shaken long',name:'Shaken long',tpl:'Highball · cubed · shake & strain · then fill',m:[
+ {short:'Shaken long',name:'Shaken long',school:'Tom Collins is a sour pattern drink (60/30/15) made long.',tpl:'Highball · cubed · shake & strain · then fill',m:[
   ['Tom Collins','60 gin + 30 lemon + 15 sugar, soda fill · lemon wedge'],
   ['Paloma','60 tequila + 60 pink grapefruit + 10 lime + 10 sugar, soda fill · salt rim & grapefruit slice'],
   ['Lynchburg Lemonade','40 Jack Daniel\'s + 20 triple sec + 20 lemon + 10 sugar, lemonade fill · lemon wedge'],
   ['Long Island Iced Tea','20 each vodka, light rum, gin, tequila, triple sec + 20 lemon + 10 sugar, cola fill · lemon wedge']]},
- {short:'Foamers',name:'Foamers',tpl:'Dry shake, then shake · 5 dashes foamer · 60 base · 30 lemon',m:[
+ {short:'Foamers',name:'Foamers',school:'School: these are sour pattern drinks (60 base, 30 citrus) with foamer added.',tpl:'Dry shake, then shake · 5 dashes foamer · 60 base · 30 lemon',m:[
   ['Whiskey Sour','+ 2 dashes bitters · bourbon · 15 sugar · sour glass, no ice, fine strain (or rocks, cubed, strain) · orange zest & cherry'],
   ['Amaretto Sour','+ 2 dashes bitters · amaretto · 10 sugar · rocks, cubed, strain · lemon wedge & cherry'],
   ['Clover Club','No bitters, no sugar: 15 raspberry purée · gin · coupe, fine strain · 1 raspberry'],
@@ -298,7 +305,7 @@ const GROUPS=[
 ];
 /* GROUPS is the ONLY place a drink's group is defined. Everything else (d.day = group number,
    d.fam, FAM, GN, the Category quiz) is derived from it here. To move a drink, edit GROUPS only. */
-GROUPS.forEach((g,i)=>{FAM['g'+(i+1)]={name:g.name,tpl:g.tpl,tip:`<p style="margin:0 0 8px"><b>Template:</b> ${g.tpl}</p><ul style="margin:0;padding-left:20px">${g.m.map(([n,x])=>`<li><b>${n}</b>: ${x}</li>`).join('')}</ul>`};g.m.forEach(([n,x])=>{const d=D.find(y=>y.name===n);if(!d)return console.error(`GROUPS: "${n}" is not a drink in D`);if(d.fam)return console.error(`GROUPS: "${n}" is in two groups`);d.day=i+1;d.fam='g'+(i+1);d.diff=x})});
+GROUPS.forEach((g,i)=>{FAM['g'+(i+1)]={name:g.name,tpl:g.tpl,tip:`<p style="margin:0 0 8px"><b>Template:</b> ${g.tpl}</p>${g.school?`<p class="muted" style="margin:0 0 8px">${g.school}</p>`:''}<ul style="margin:0;padding-left:20px">${g.m.map(([n,x])=>`<li><b>${n}</b>: ${HL(x)}</li>`).join('')}</ul>`};g.m.forEach(([n,x])=>{const d=D.find(y=>y.name===n);if(!d)return console.error(`GROUPS: "${n}" is not a drink in D`);if(d.fam)return console.error(`GROUPS: "${n}" is in two groups`);d.day=i+1;d.fam='g'+(i+1);d.diff=x})});
 D.filter(d=>!d.fam).forEach(d=>console.error(`GROUPS: "${d.name}" is in no group`));
 D.forEach(d=>{delete d.vari;d.ing.forEach(i=>{if(i[1]==='Top')i[1]='Fill'})});
 const GN=n=>GROUPS[n-1].short;
@@ -328,8 +335,8 @@ function strip(){
  $('#days').innerHTML=DAYS.map(n=>`<button class="b ${S.days.includes(n)?'sel':''}" data-day="${n}">${GN(n)} <span style="opacity:.7">${D.filter(d=>d.day===n&&box(d.id)>=3).length}/${D.filter(d=>d.day===n).length}</span></button>`).join('')+`<button class="b" data-day="all">All</button>`;
 }
 const variHTML=d=>(d.vari||[]).map(v=>v[0]?`<b>${v[0]}</b>: ${v[1]}`:v[1]).join('<br>');
-const specHTML=d=>`<div class="card spec"><h2 style="font-size:22px">${d.name}</h2>${dots(d,'cdots')}<dl><dt>Glass</dt><dd>${d.glass}</dd><dt>Ice</dt><dd>${d.ice}</dd><dt>Method</dt><dd>${d.method}</dd></dl>
-<table><tr><th>Ingredient</th><th class="n">Amount</th></tr>${d.ing.map(i=>`<tr><td>${i[0]}</td><td class="n">${fmt(i[1])}</td></tr>`).join('')}</table>
+const specHTML=d=>`<div class="card spec"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px"><h2 style="font-size:22px">${d.name}${JIG(d)?' <span class="jig">Jigger</span>':''}</h2>${qBtn(d)}</div>${dots(d,'cdots')}<dl><dt>Glass</dt><dd>${d.glass}</dd><dt>Ice</dt><dd>${d.ice}</dd><dt>Method</dt><dd>${d.method}</dd></dl>
+<table><tr><th>Ingredient</th><th class="n">Amount</th></tr>${d.ing.map(i=>`<tr><td>${HL(i[0])}</td><td class="n">${fmt(i[1])}</td></tr>`).join('')}</table>
 <dl><dt>Garnish</dt><dd>${d.garnish}</dd>${d.vari?`<dt>Optional</dt><dd>${variHTML(d)}</dd>`:''}</dl></div>`;
 
 /* ---------- Fill the card: typed recall, checked against the vocabulary ---------- */
@@ -630,10 +637,31 @@ function setMode(m){
  const last=S.lt&&S.lt[m];go(last||(m==='learn'?'book':'drill'));try{window.scrollTo(0,0)}catch(e){}
 }
 
-const V={drill,quick,flash,cat:catQ,book,col:colQ,stn,smap,cchart,order:orderView,round:()=>{R.phase='setup';renderR()}};let view='drill';
-function go(v){view=v;if(S.mode){S.lt=S.lt||{};S.lt[S.mode]=v;save()}ST.tok++;try{speechSynthesis.cancel()}catch(e){}$('#filt').style.display=['smap','cchart','col','order'].includes(v)?'none':'';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));V[v]()}
+/* ---------- School rules (EBS "Studying 101/102"), checked against all 66 ---------- */
+S.qs=S.qs||[];
+const qBtn=d=>`<button class="qf ${S.qs.includes(d.id)?'on':''}" data-q="${d.id}" aria-label="Question about ${d.name}" title="Mark: ask the instructor">?</button>`;
+function rulesView(){
+ const sec=(h,b)=>`<section class="fam"><h3>${h}</h3><div style="margin-top:8px;max-width:75ch">${b}</div></section>`;
+ const qd=D.filter(d=>S.qs.includes(d.id)),jg=D.filter(JIG);
+ $('#view').innerHTML=`<div class="card"><h2 style="font-size:28px">School rules</h2><p class="meta">From your school's study slides. Each rule has been checked against all 66 recipes; the exceptions are listed so you know where a rule stops working.</p></div>
+ ${sec('1. Three ingredients: alcohol + citrus + sweetener',`Most cocktails are a base (one spirit, or spirit + liqueur), a citrus (usually lemon or lime) and a sweetener (usually sugar syrup).<br><b>Sugar is half the citrus or less.</b> True for every drink that has both, except the <b>Lemon Drop</b> (10 lemon, 10 sugar). The Paloma looks like an exception (10 lime, 10 sugar) but its 60 pink grapefruit is citrus too.`)}
+ ${sec('2. Which citrus?',`<b>Whisky & cognac → ${HL('lemon')}.</b> Always: Side Car, Whiskey Sour, Continental Sour, Lynchburg Lemonade.<br><b>Rum & tequila → ${HL('lime')}.</b> Always (mezcal and cachaça too), with one exception: <b>Long Island Iced Tea</b> uses ${HL('lemon')}.<br><b>Highball + build → ${HL('lime')}.</b> Every built highball with citrus: Cuba Libre, Moscow Mule, El Diablo, Dark & Stormy.<br><b>Gin and vodka have no rule</b>, so learn these:<br>· Gin + ${HL('lemon')}: Tom Collins, White Lady, Clover Club, Gin Basil Smash, Bramble, French 75<br>· Gin + ${HL('lime')}: Southside, Last Word, Singapore Sling<br>· Vodka + ${HL('lemon')}: Apple Martini, Lemon Drop, Bloody Mary<br>· Vodka + ${HL('lime')}: Moscow Mule, Cosmopolitan, Kamikaze, Pornstar Martini`)}
+ ${sec('3. Total alcohol by method',`Add up the spirits and liqueurs (not the fill, not champagne):<table class="stack" style="margin-top:8px"><thead><tr><th>Method</th><th class="n">Alcohol</th><th>Holds for</th><th>Exceptions</th></tr></thead><tbody>
+ <tr><td>Highball, cubed, build</td><td class="n">40 ml</td><td>All 10</td><td>none</td></tr>
+ <tr><td>Rocks, cubed, build</td><td class="n">60 ml</td><td>Rusty Nail, Godfather, Black & White Russian, Americano</td><td>Aperol Spritz (40 + 60 prosecco)</td></tr>
+ <tr><td>Shake & fine strain</td><td class="n">60 ml</td><td>18 of 21</td><td>Kamikaze 30, Lemon Drop 20 (shooters); French 75 40 + champagne</td></tr>
+ <tr><td>Stir & julep strain</td><td class="n">60 / 80 ml</td><td>All 8: 80 for Manhattan, Rob Roy, Martinez (the sweet-vermouth ones), 60 for the rest</td><td>none</td></tr>
+ </tbody></table><p class="muted" style="margin-top:8px">Bonus, not on the slide: shake & strain is also usually 60 (Tom Collins, Paloma, Lynchburg, Piña Colada, Amaretto Sour, Bramble, Mai Tai, and the muddled ones). Exceptions: Long Island 100, Zombie 50, Screaming Orgasm 40, Singapore Sling 40.</p>`)}
+ ${sec('4. The two big patterns',`<b>Sour pattern, 60 / 30 / 15</b> (alcohol / citrus / sweetener): Daiquiri, Southside, Gin Basil Smash, Tom Collins, Whiskey Sour, Clover Club. Close relatives: Amaretto Sour (only 10 sugar, the amaretto is sweet), Continental Sour (+ port float). In Clover Club the 15 sweetener is raspberry purée.<br><b>Added liqueur pattern, 40 / 20 / 30 / 10</b> (base / liqueur / citrus / sweetener): White Lady, Side Car, Margarita, Apple Martini. The <b>Cosmopolitan</b> is in it too: cranberry juice replaces the sweetener (40 citron vodka, 20 triple sec, 10 lime, 30 cranberry).`)}
+ ${sec('5. The school\'s small sets',`· <b>Alcohol, citrus, fill:</b> Cuba Libre, Moscow Mule, El Diablo, Dark & Stormy<br>· <b>Same 40-20 base</b> (vodka + coffee liqueur): Black Russian, White Russian, Espresso Martini<br>· <b>Same 20-20 base</b> (vodka + peach liqueur): Woo Woo, Sex on the Beach<br>· <b>Same ingredients</b> (40 gin, 20 lemon, 10 sugar): Bramble, French 75`)}
+ ${sec('6. Study habits from the slides',`· ${HL('Lemon juice')} is highlighted yellow and ${HL('lime juice')} green everywhere in Learn mode.<br>· "Draw a jigger by every cocktail that needs it": you free-pour most drinks, but <b>stirred drinks (stir & julep strain) are measured with the jigger into the mixing glass</b>, never free-poured into it. That's ${jg.length} drinks: ${jg.map(d=>d.name).join(', ')}. Their spec cards carry a <b>Jigger</b> tag. (The Americano is built & stirred in its glass, so it's free-poured.)<br>· "Draw a ? next to anything you have a question about": tap the <b>?</b> on any spec card. Your marked drinks collect below.`)}
+ ${sec(`My questions (${qd.length})`,qd.length?`<div class="grid">${qd.map(specHTML).join('')}</div>`:'<p class="muted">Nothing marked yet. Tap the ? on a spec card in Spec book.</p>')}`;
+}
+const V={drill,quick,flash,cat:catQ,book,col:colQ,stn,smap,cchart,order:orderView,rules:rulesView,round:()=>{R.phase='setup';renderR()}};let view='drill';
+function go(v){view=v;if(S.mode){S.lt=S.lt||{};S.lt[S.mode]=v;save()}ST.tok++;try{speechSynthesis.cancel()}catch(e){}$('#filt').style.display=['smap','cchart','col','order','rules'].includes(v)?'none':'';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));V[v]()}
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,#flipc');if(!t)return;
+ if(t.dataset.q){const id=t.dataset.q;S.qs=S.qs.includes(id)?S.qs.filter(x=>x!==id):S.qs.concat(id);save();const y=window.scrollY;V[view]();try{window.scrollTo(0,y)}catch(e){}return}
  if(t.dataset.toggle)return setMode(S.mode==='practice'?'learn':'practice');
  if(t.dataset.v&&t.closest('#nav'))return go(t.dataset.v);
  if(t.dataset.day){const n=t.dataset.day;if(n==='all')S.days=DAYS.slice();else{const k=+n;if(S.days.length===DAYS.length)S.days=[k];else S.days=S.days.includes(k)?(S.days.length>1?S.days.filter(x=>x!==k):S.days):S.days.concat(k)}save();strip();return go(view)}
