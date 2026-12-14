@@ -101,11 +101,10 @@ details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;alig
 .ti:focus-visible{outline:3px solid var(--red);outline-offset:1px}.ti.vbad{border-color:var(--bad);background:var(--badbg)}
 .fld .err{display:none;color:var(--bad);font-size:13px;margin-top:2px}.fld.showerr .err{display:block}
 .ans{margin-top:6px;font-weight:600}.okc{color:var(--ok)}.badc{color:var(--bad)}.irow b{padding-top:10px}
-.dslot{border:1.5px dashed var(--line);border-radius:8px;padding:6px 4px;min-height:96px;background:var(--panel);font-size:13px}
-.dph{color:var(--mute);font-size:13px;margin-top:14px;text-align:center}
-.dchip{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 6px;margin-top:6px;font:600 13px/1.25 Inter,sans-serif;overflow-wrap:break-word;hyphens:auto;min-height:44px}
-.dchip.dsel{outline:3px solid var(--red);outline-offset:2px}
-.dpool{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;padding:8px;border-radius:8px;border:1.5px solid var(--line)}.dpool .dchip{margin-top:0}
+p.story{margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--mute)}p.story b{color:var(--ink)}
+.rg{border:1.5px solid var(--line);border-radius:6px;padding:8px;background:var(--panel);font-size:13px;overflow-wrap:break-word}
+@media (max-width:600px){.rglass{grid-template-columns:1fr!important}.rg{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}.rg .muted{margin-top:0!important}}.rstack>.card+.card{margin-top:14px}
+.rsteps{list-style:none;padding:0;margin:8px 0 0}.rsteps>li{padding:14px 0;border-top:1px solid var(--line)}.ract{font-weight:600;margin:6px 0 2px}.why{font-size:13px;color:var(--mute);margin-top:8px}
 span.jig{display:inline-block;vertical-align:middle;font:700 12px Inter,sans-serif;text-transform:none;letter-spacing:0;padding:3px 8px;border-radius:999px;background:var(--ink);color:var(--bg);margin-left:6px}
 mark.hly,mark.hlg,mark.tape{border-radius:3px;padding:0 3px}mark.tape{display:inline-block;white-space:nowrap;padding:2px 7px;border-radius:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}mark.tape.mix{color:#fff;-webkit-text-stroke:3px #000;paint-order:stroke fill}
 .qf{flex:none;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:var(--panel);color:var(--mute);font:800 16px Archivo,sans-serif;cursor:pointer}.qf.on{background:var(--red);border-color:var(--red);color:#fff;cursor:default}
@@ -337,7 +336,7 @@ function strip(){
 const variHTML=d=>(d.vari||[]).map(v=>v[0]?`<b>${v[0]}</b>: ${v[1]}`:v[1]).join('<br>');
 const specHTML=d=>`<div class="card spec"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px"><h2 style="font-size:22px">${d.name}${JIG(d)?' <span class="jig">Jigger</span>':''}</h2>${qBtn(d)}</div>${dots(d,'cdots')}<dl><dt>Glass</dt><dd>${d.glass}</dd><dt>Ice</dt><dd>${d.ice}</dd><dt>Method</dt><dd>${d.method}</dd></dl>
 <table><tr><th>Ingredient</th><th class="n">Amount</th></tr>${d.ing.map(i=>`<tr><td>${ingHTML(i[0])}</td><td class="n">${fmt(i[1])}</td></tr>`).join('')}</table>
-<dl><dt>Garnish</dt><dd>${d.garnish}</dd>${ASK[d.name]?`<dt>Ask the guest</dt><dd>${ASK[d.name].join(' ')}</dd>`:''}${d.vari?`<dt>Optional</dt><dd>${variHTML(d)}</dd>`:''}</dl></div>`;
+<dl><dt>Garnish</dt><dd>${d.garnish}</dd>${ASK[d.name]?`<dt>Ask the guest</dt><dd>${ASK[d.name].join(' ')}</dd>`:''}${d.vari?`<dt>Optional</dt><dd>${variHTML(d)}</dd>`:''}</dl>${storyHTML(d)}</div>`;
 
 /* ---------- Fill the card: typed recall, checked against the vocabulary ---------- */
 const nz=t=>(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\((float|sink)\)/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
@@ -412,15 +411,22 @@ function renderK(){
 
 /* ---------- Flashcards ---------- */
 let F,flipped;
-function flash(){F=pick();flipped=false;renderF()}
+/* Random: weighted by mastery, with Missed / Got it buttons. In order: every drink in Spec book order, no scoring. */
+function flash(){flipped=false;if(S.fseq){const L=bookOrder(),i=L.findIndex(d=>d.id===S.fid);F=L[i<0?0:i];S.fid=F.id;save()}else F=pick();renderF()}
+function fstep(k){const L=bookOrder(),n=L.length;F=L[((L.findIndex(d=>d.id===F.id)+k)%n+n)%n];S.fid=F.id;save();flipped=false;renderF();try{window.scrollTo(0,0)}catch(e){}}
 function renderF(){
- $('#view').innerHTML=flipped?`${specHTML(F)}<div class="tip"><b>${FAM[F.fam].name}:</b> ${FAM[F.fam].tpl}<br><b>${F.name}:</b> ${F.diff}</div><div class="row"><button class="go alt" data-f="0">Missed something</button><button class="go" data-f="1">Got it all</button></div>`
- :`<div class="card flip" id="flipc"><h2>${F.name}</h2><p class="meta">Say it out loud: glass → ice → method → ingredients with amounts → garnish → variations. Then tap to reveal.</p></div>`;
+ const L=S.fseq?bookOrder():null,i=L?L.findIndex(d=>d.id===F.id):-1;
+ const head=`<div class="sub" style="margin-bottom:14px"><button class="b ${S.fseq?'':'sel'}" data-fm="rand">Random</button><button class="b ${S.fseq?'sel':''}" data-fm="seq">In order</button>${L?`<span class="muted" style="align-self:center;margin-left:4px">${i+1} / ${L.length}</span>`:''}</div>`;
+ const nav=L?`<div class="row"><button class="go alt" data-fn="-1">← Previous</button><button class="go" data-fn="1">${i===L.length-1?'Start again':'Next →'}</button></div>`:'';
+ $('#view').innerHTML=head+(flipped?`${specHTML(F)}<div class="tip"><b>${FAM[F.fam].name}:</b> ${FAM[F.fam].tpl}<br><b>${F.name}:</b> ${F.diff}</div>${L?nav:`<div class="row"><button class="go alt" data-f="0">Missed something</button><button class="go" data-f="1">Got it all</button></div>`}`
+ :`<div class="card flip" id="flipc"><h2>${F.name}</h2><p class="meta">Say it out loud: glass → ice → method → ingredients with amounts → garnish → variations. Then tap to reveal.</p></div>${nav}`);
 }
 
 /* ---------- Spec book ---------- */
+/* The one drink order: groups as in GROUPS, then recipe order. Spec book and Flashcards "In order" use it. */
+const bookOrder=()=>Object.keys(FAM).flatMap(k=>pool().filter(d=>d.fam===k));
 function book(){
- $('#view').innerHTML=Object.entries(FAM).map(([k,f])=>{const ds=pool().filter(d=>d.fam===k);if(!ds.length)return '';return `<section class="fam"><h3>${f.name} (${ds.length})</h3><div style="margin:6px 0 14px;max-width:75ch">${f.tip}</div><div class="grid">${ds.map(specHTML).join('')}</div></section>`}).join('')+(()=>{const sb=sharedOf(pool()).sort((a,b)=>b[1].length-a[1].length);return sb.length?`<section class="fam"><h3>Shared bottles (${sb.length})</h3><p>Every bottle used by more than one of the drinks you're drilling, with the amount in each. When two of these land in one order, that bottle gets picked up once.</p><table class="stack"><thead><tr><th>Bottle</th><th>Drinks and amounts</th></tr></thead><tbody>${sb.map(([b,v])=>`<tr><td><b>${b}</b></td><td>${uniq(v.map(x=>x.a)).sort((a,b)=>(parseFloat(a)||999)-(parseFloat(b)||999)).map(a=>`<b>${fmt(a)}</b>: ${v.filter(x=>x.a===a).map(x=>x.d.name).join(', ')}`).join('<br>')}</td></tr>`).join('')}</tbody></table></section>`:''})();
+ $('#view').innerHTML=Object.entries(FAM).map(([k,f])=>{const ds=bookOrder().filter(d=>d.fam===k);if(!ds.length)return '';return `<section class="fam"><h3>${f.name} (${ds.length})</h3><div style="margin:6px 0 14px;max-width:75ch">${f.tip}</div><div class="grid">${ds.map(specHTML).join('')}</div></section>`}).join('')+(()=>{const sb=sharedOf(pool()).sort((a,b)=>b[1].length-a[1].length);return sb.length?`<section class="fam"><h3>Shared bottles (${sb.length})</h3><p>Every bottle used by more than one of the drinks you're drilling, with the amount in each. When two of these land in one order, that bottle gets picked up once.</p><table class="stack"><thead><tr><th>Bottle</th><th>Drinks and amounts</th></tr></thead><tbody>${sb.map(([b,v])=>`<tr><td><b>${b}</b></td><td>${uniq(v.map(x=>x.a)).sort((a,b)=>(parseFloat(a)||999)-(parseFloat(b)||999)).map(a=>`<b>${fmt(a)}</b>: ${v.filter(x=>x.a===a).map(x=>x.d.name).join(', ')}`).join('<br>')}</td></tr>`).join('')}</tbody></table></section>`:''})();
 }
 
 /* ---------- Colour codes (manual ch. 5) ---------- */
@@ -462,7 +468,8 @@ const STEPN=['','Layer','Stir & julep','Roll','Shake & fine strain','Shake & str
 const stepOf=m=>/Build in order/i.test(m)?9:/Layer/i.test(m)?1:/Churn/i.test(m)?7:/Stir & julep/i.test(m)?2:/Roll/i.test(m)?3:/fine strain/i.test(m)?4:/Shake/i.test(m)?5:6;
 const ICEN=['no ice','cubed','crushed'];
 const iceOf=d=>/^None/i.test(d.ice)?0:/^Crushed/i.test(d.ice)?2:1;
-const finOf=d=>d.ing.some(i=>/\((float|sink)\)/i.test(i[0])||(/champagne|prosecco/i.test(i[0])&&!/side/i.test(i[1])&&!/^\d+$/.test(i[1])))?1:0;
+const finIng=d=>d.ing.filter(i=>/\((float|sink)\)/i.test(i[0])||(/champagne|prosecco/i.test(i[0])&&!/side/i.test(i[1])&&!/^\d+$/.test(i[1])));
+const finOf=d=>finIng(d).length?1:0;
 /* a and b with their calling positions; negative = a is made first */
 const cmpMake=(a,ia,b,ib)=>(stepOf(a.method)-stepOf(b.method))||(iceOf(a)-iceOf(b))||(finOf(b)-finOf(a))||(ia-ib);
 const whyFirst=(a,b)=>{const sa=stepOf(a.method),sb=stepOf(b.method),ia=iceOf(a),ib=iceOf(b);
@@ -477,67 +484,29 @@ function orderView(){
  <ol style="list-style:none;padding:0;margin:16px 0 0">${[1,2,3,4,5,6,7].map(s=>li(s,STEPN[s],list(s))).join('')}${li(8,STEPN[8],'Finished here: '+D.filter(finOf).map(d=>d.name).join(', '))}${li(9,STEPN[9],list(9))}${li(10,'Garnish','Every drink, last thing before serving')}${li(11,'Serve & smile','')}</ol></div>
  <div class="tip"><b>When two drinks tie, use the priorities in order.</b><br>1. Method: the step above.<br>2. Ice: no ice → cubed → crushed. Crushed is made last.<br>3. Float, sink or champagne: that drink is made first (check this one with your instructor).<br>4. Still tied: make them in the order they were called.</div>`;
 }
-/* ---------- Rounds ---------- */
-const R={n:4,phase:'setup'};
-const byName=n=>D.find(d=>d.name===n);
-function roundNew(){
- const P=pool();R.drinks=sh(P).slice(0,Math.min(R.n,P.length));
- R.make=R.drinks.map((d,i)=>[d,i]).sort((x,y)=>cmpMake(x[0],x[1],y[0],y[1])).map(x=>x[0]);
- R.ref=R.make.slice().reverse();
- const extra=sh(P.filter(d=>!R.drinks.includes(d))).slice(0,2);
- R.opts=sh(R.drinks.concat(extra)).map(d=>d.name);R.slots=R.drinks.map(()=>null);R.sel=null;R.sc={names:0,order:true,pos:0,spec:0};R.phase='show';R.t0=Date.now();renderR();
-}
-function placeR(src,dst){
- const name=src[0]==='p'?R.opts[+src.slice(1)]:R.slots[+src.slice(1)];if(!name)return;
- if(dst==='pool'){if(src[0]==='s')R.slots[+src.slice(1)]=null}
- else{const j=+dst.slice(1),prev=R.slots[j];if(src[0]==='s'){const i=+src.slice(1);if(i===j)return;R.slots[i]=prev}R.slots[j]=name}
- R.sel=null;renderR();
-}
+/* ---------- Rounds: call an order, see everything at once ---------- */
+const R={n:4};
+function roundNew(){const P=pool();R.drinks=sh(P).slice(0,Math.min(R.n,P.length));R.make=R.drinks.map((d,i)=>[d,i]).sort((x,y)=>cmpMake(x[0],x[1],y[0],y[1])).map(x=>x[0]);R.ref=R.make.slice().reverse();renderR();try{window.scrollTo(0,0)}catch(e){}}
+const acts=m=>m.split(/, | & /).map(x=>x[0].toUpperCase()+x.slice(1)).join(' → ');
+const ingTable=d=>`<table>${d.ing.map(i=>`<tr><td>${ingHTML(i[0])}</td><td class="n">${fmt(i[1])}</td></tr>`).join('')}</table>`;
 function renderR(){
  const v=$('#view'),how=`<div class="tip"><b>The technique.</b> (1) Say the order back out loud. (2) Glasses down immediately, in order of making: the drink you make first on the right, the last on the left, because you work right to left. Order of operation: layer, stir, roll, shake & fine strain, shake & strain, build, churn; ties go by ice (no ice → cubed → crushed), then float, sink or champagne, then the order they were called. (3) Touch each glass and name it once. From now on the glasses hold the order, not your head. (4) Mid-make, glance at the glass and its position; don't try to replay the ticket.</div>`;
- if(R.phase==='setup'){v.innerHTML=`<div class="card"><h2>Take a round</h2><p class="meta">A ticket comes in, you place the glasses in order of making from memory, then you get asked which drink is where while you're "making" them, with spec questions in between to pull your attention away, like at the station.</p>
- <div class="grp"><h3>Drinks per round</h3><div class="opts">${[2,3,4].map(n=>`<button class="b ${R.n===n?'sel':''}" data-rn="${n}">${n}</button>`).join('')}</div></div>
- <div class="row"><button class="go" id="rcall">Call the order</button></div></div>${how}`;return}
- if(R.phase==='show'){v.innerHTML=`<div class="card"><div class="muted">Bar ticket</div><div class="q" style="font-size:clamp(22px,4.5vw,32px)">${R.drinks.map((d,i)=>`${i+1}. ${d.name}`).join('<br>')}</div><p class="meta">Called in this order. It matters for the last tie-breaker.</p><p class="meta">Say it back out loud. When you'd be reaching for glasses, tap the button: the ticket disappears.</p><div class="row"><button class="go" id="rdown">Glasses down</button></div></div>${how}`;return}
- const ends=i=>i===0?'Made last':i===R.drinks.length-1?'Made first':'';
- if(R.phase==='line'){
-  const chip=(src,n)=>`<div class="dchip ${R.sel===src?'dsel':''}" data-drag="${src}">${n}</div>`;
-  v.innerHTML=`<div class="card"><div class="q">Place the glasses in order of making</div><p class="meta">Drag each ordered drink into a spot (or tap a drink, then a spot). Made first goes on the right, made last on the left. ${R.opts.length>R.drinks.length?'Some drinks below weren\'t ordered.':''}</p>
-  <div style="display:grid;grid-template-columns:repeat(${R.drinks.length},minmax(0,1fr));gap:8px;margin:14px 0">${R.slots.map((n,i)=>`<div class="dslot" data-drop="s${i}"><div class="muted">${i+1}${ends(i)?' · '+ends(i):''}</div>${n?chip('s'+i,n):'<div class="dph">Drop here</div>'}</div>`).join('')}</div>
-  <div class="muted" style="text-align:center;margin-bottom:8px">← you work right to left</div>
-  <div class="dpool" data-drop="pool">${R.opts.map((n,i)=>R.slots.includes(n)?'':chip('p'+i,n)).join('')||'<span class="muted">All placed</span>'}</div>
-  <div class="row">${R.slots.every(x=>x)?'<button class="go" id="rcheck">Check order</button>':''}<button class="go alt" id="rclear">Clear</button></div></div>`;return}
- const slots=(arr,cls)=>`<div style="display:grid;grid-template-columns:repeat(${R.drinks.length},minmax(0,1fr));gap:8px;margin:14px 0">${R.drinks.map((_,i)=>`<div style="border:1.5px solid ${cls&&cls[i]?`var(--${cls[i]})`:'var(--line)'};background:${cls&&cls[i]?`var(--${cls[i]}bg)`:'var(--panel)'};border-radius:6px;padding:10px 8px;min-height:72px;font-size:13px;overflow-wrap:break-word;hyphens:auto"><div class="muted">${i+1}${ends(i)?' · '+ends(i):''}</div><b>${arr[i]||'—'}</b></div>`).join('')}</div>`;
- if(R.phase==='lineres'){
-  const names=R.drinks.map(d=>d.name),msg=[];
-  R.slots.forEach(n=>{if(!names.includes(n))msg.push(`${n} wasn't ordered`)});
-  names.forEach(n=>{if(!R.slots.includes(n))msg.push(`You forgot ${n}`)});
-  for(let k=0;k<R.make.length-1;k++){const a=R.make[k],b=R.make[k+1],pa=R.slots.indexOf(a.name),pb=R.slots.indexOf(b.name);if(pa<0||pb<0)continue;if(pa<pb)msg.push(whyFirst(a,b)+', so it sits to the right.')}
-  R.sc.names=R.slots.filter(n=>names.includes(n)).length;R.sc.order=!msg.length;
-  const cls=R.slots.map((n,i)=>n===R.ref[i].name?'ok':'bad');
-  v.innerHTML=`<div class="card"><div class="q">Your order</div>${slots(R.slots,cls)}<div class="muted">Correct order:</div>${slots(R.ref.map(d=>`${d.name}<br><span class="muted">step ${stepOf(d.method)} · ${ICEN[iceOf(d)]}${finOf(d)?' · float/sink/champagne':''}</span>`))}
-  <div class="res ${msg.length?'bad':'ok'}"><div class="score">${msg.length?msg.length+' to fix':'Perfect order.'}</div>${msg.length?`<ul>${msg.map(m=>`<li>${m}</li>`).join('')}</ul>`:''}</div>
-  <div class="row"><button class="go" id="rcommon">Next: shared bottles</button></div></div>`;return}
- if(R.phase==='common'||R.phase==='commonres'){
-  const done=R.phase==='commonres',sb=sharedOf(R.drinks),keys=sb.map(x=>x[0]);
-  const cl=b=>!done?(R.csel.includes(b)?'sel':''):(keys.includes(b)?(R.csel.includes(b)?'ok':'bad'):(R.csel.includes(b)?'bad':''));
-  const rtl=R.ref.slice().reverse();
-  v.innerHTML=`<div class="card"><div class="muted">Rule: never pick up the same bottle twice</div><div class="q">Which bottles are used by 2 or more of these drinks?</div><p class="meta">${rtl.map(d=>d.name).join(' · ')} (right to left)</p>
-  <div class="opts">${R.copts.map((b,i)=>`<button class="b ${cl(b)}" data-cb="${i}">${b}</button>`).join('')}</div>
-  ${done?`<div class="res ${R.sc.common?'ok':'bad'}"><div class="score">${R.sc.common?'All shared bottles spotted.':'Not quite.'}</div>${sb.length?`<ul>${sb.map(([b,arr])=>`<li><b>${b}</b>: ${rtl.filter(d=>arr.some(x=>x.d===d)).map(d=>`${d.name} ${fmt(arr.find(x=>x.d===d).a)}`).join(' → ')}</li>`).join('')}</ul>`:'<p style="margin:6px 0 0">No shared bottles in this round.</p>'}</div><div class="row"><button class="go" id="rstart">Start making them</button></div>`
-  :`<div class="row"><button class="go" id="ccheck">Check</button><button class="go alt" id="cnone">None shared</button></div>`}</div>`;return}
- if(R.phase==='mid'){
-  const st=R.steps[R.i],tiles=`<div style="display:grid;grid-template-columns:repeat(${R.ref.length},minmax(0,1fr));gap:8px;margin:0 0 16px">${R.ref.map((d,i)=>`<div style="border:2px solid ${st.t==='pos'&&st.p===i?'var(--red)':'var(--line)'};border-radius:6px;padding:10px 8px;font-size:14px;background:var(--panel);overflow-wrap:anywhere"><div class="muted">${i+1}</div><b>${d.glass}</b></div>`).join('')}</div>`;
-  const q=st.q;
-  v.innerHTML=`<div class="card"><div class="muted">Making the round · step ${R.i+1}/${R.steps.length}</div>${tiles}<div class="q">${q.q}</div>
-  <div class="opts">${q.o.map(o=>`<button class="b ${st.done?(o===q.c?'ok':o===st.a?'bad':''):''}" data-ra="${o}">${o}</button>`).join('')}</div>
-  ${st.done?`<div class="res ${st.a===q.c?'ok':'bad'}"><div class="score">${st.a===q.c?'Correct.':'It\'s '+q.c}</div></div><div class="row"><button class="go" id="rnext">${R.i<R.steps.length-1?'Next':'Finish round'}</button></div>`:''}</div>`;return}
- if(R.phase==='done'){
-  const n=R.ref.length,secs=Math.round((R.t1-R.t0)/1000);
-  v.innerHTML=`<div class="card"><h2>Round done</h2><table><tr><td>Remembered the order</td><td class="n">${R.sc.names}/${n}</td></tr><tr><td>Order of making</td><td class="n">${R.sc.order?'✓':'✗'}</td></tr><tr><td>Knew which glass was which, mid-make</td><td class="n">${R.sc.pos}/${n}</td></tr><tr><td>Shared bottles spotted</td><td class="n">${R.sc.common?'✓':'✗'}</td></tr><tr><td>Spec questions</td><td class="n">${R.sc.spec}/${n}</td></tr><tr><td>Time to place the glasses</td><td class="n">${secs} s</td></tr></table>
-  <p class="meta">Now say each spec out loud, right to left, as if you're making them:</p><div class="row"><button class="go" id="rcall">Next round</button><button class="go alt" id="rsetup">Change size</button></div></div>
-  <div class="grid" style="margin-top:14px">${R.ref.slice().reverse().map(specHTML).join('')}</div>`;
- }
+ const ctl=`<div class="card"><h2>Take a round</h2><p class="meta">Call an order to see the whole round at once: where each glass goes, what goes in it, and the steps in order of making.</p>
+ <div class="grp"><h3>Drinks per round</h3><div class="opts">${[2,3,4,5].map(n=>`<button class="b ${R.n===n?'sel':''}" data-rn="${n}">${n}</button>`).join('')}</div></div>
+ <div class="row"><button class="go" id="rcall">${R.drinks?'Call another order':'Call an order'}</button></div></div>`;
+ if(!R.drinks){v.innerHTML=`<div class="rstack">${ctl}</div>`+how;return}
+ const n=R.ref.length,pos=d=>R.ref.indexOf(d)+1,fin=R.make.filter(finOf),sb=sharedOf(R.drinks);
+ v.innerHTML=`<div class="rstack">`+ctl+`<div class="card"><div class="muted">Bar ticket, as called</div><div class="q" style="font-size:clamp(20px,4.5vw,28px)">${R.drinks.map((d,i)=>`${i+1}. ${d.name}`).join('<br>')}</div></div>
+ <div class="card"><h2 style="font-size:20px">1 · Glasses down</h2><p class="meta">Glass 1 goes furthest left, glass ${n} furthest right. You work right to left, so glass ${n} is made first.</p>
+ <div class="rglass" style="display:grid;grid-template-columns:repeat(${n},minmax(0,1fr));gap:6px;margin-top:12px">${R.ref.map((d,i)=>`<div class="rg"><div class="muted">${i+1}${i===n-1?' · first':i===0?' · last':''}</div><b>${d.name}</b><div class="muted" style="font-size:12px;margin-top:4px">${d.glass} · ${d.ice}</div></div>`).join('')}</div>
+ </div>
+ <div class="card"><h2 style="font-size:20px">2 · Make them, in this order</h2><ol class="rsteps">${R.make.map((d,k)=>`<li><div><b>${k+1}. ${d.name}</b> <span class="muted">· glass ${pos(d)} · ${d.glass}, ${d.ice.toLowerCase()} ice</span></div>
+ <div class="ract">${acts(d.method)}</div><div class="muted" style="font-size:13px">Order of operation: step ${stepOf(d.method)}, ${STEPN[stepOf(d.method)].toLowerCase()}</div>${ingTable(d)}${ASK[d.name]?`<div class="muted" style="margin-top:6px"><b>Ask the guest:</b> ${ASK[d.name].join(' ')}</div>`:''}
+ ${k<n-1?`<div class="why">Before ${R.make[k+1].name}: ${whyFirst(d,R.make[k+1])}.</div>`:''}</li>`).join('')}</ol></div>
+ <div class="card"><h2 style="font-size:20px">3 · Finish</h2><ol class="rsteps">
+ ${fin.length?`<li><b>Champagne, float or sink</b>${fin.map(d=>`<div style="margin-top:4px">${d.name}: ${finIng(d).map(i=>`${ingHTML(i[0])} ${fmt(i[1])}`).join(', ')}</div>`).join('')}</li>`:''}
+ <li><b>Garnish, right to left</b>${R.make.map(d=>`<div style="margin-top:4px">${d.name}: ${d.garnish}</div>`).join('')}</li><li><b>Serve &amp; smile</b></li></ol></div>
+ <div class="card"><h2 style="font-size:20px">Pick up once</h2>${sb.length?`<p class="meta">Bottles used by more than one drink in this round, in order of making.</p><ul style="margin:8px 0 0;padding-left:20px">${sb.map(([b,arr])=>`<li><b>${b}</b>: ${R.make.filter(d=>arr.some(x=>x.d===d)).map(d=>`${d.name} ${fmt(arr.find(x=>x.d===d).a)}`).join(' → ')}</li>`).join('')}</ul>`:'<p class="meta">No shared bottles in this round.</p>'}</div></div>`+how;
 }
 
 /* ---------- Station (EBS Practice Station Maps posters) ---------- */
@@ -650,6 +619,276 @@ function setMode(m){
 /* ASK is the only place that says which drinks the guest chooses on. Spec cards, Fill card feedback and Rules read it. */
 const ASK={'Spirit & Mixer':['Which spirit?','Which mixer?','Lemon wedge, lime wedge or no garnish?'],'Dry Martini':['Gin or vodka?','Olives or lemon zest?'],'Sazerac':['Cognac or rye?'],'Americano':['Orange zest or orange slice?'],'Negroni':['Orange zest or orange slice?'],'Whiskey Sour':['Straight up (sour glass, no ice, fine strain) or on the rocks (rocks glass, cubed, strain)?'],'Bloody Mary':['With ice or without?']};
 Object.keys(ASK).filter(n=>!D.some(d=>d.name===n)).forEach(n=>console.error(`ASK: "${n}" is not a drink in D`));
+/* STORY is the only place a drink's story and memory hook live: [story, hook]. Disputed origins are worded as legends. */
+const STORY={
+ "Gin & Tonic": [
+ "British officers in 19th-century India took bitter quinine tonic against malaria, and added gin, lime and sugar to make it go down.",
+ "the template of the 40 & Fill group: 40 gin, tonic fill, lime wedge."
+],
+ "Spirit & Mixer": [
+ "Every highball is this pattern with a name on it: the G&T, Cuba Libre and Moscow Mule are just named versions.",
+ "ask three things: which spirit, which mixer, which wedge."
+],
+ "Cuba Libre": [
+ "\"Free Cuba!\" The usual story: around 1900, after the Spanish-American War, Coca-Cola reached Havana and American soldiers mixed it with local rum.",
+ "the 10 lime is what makes it a Cuba Libre and not just a rum and Coke."
+],
+ "Horse's Neck": [
+ "The name is the garnish: one long lemon peel spiral hanging over the rim like a horse's neck. It started in the 1890s as a ginger ale drink with no alcohol; whiskey came later.",
+ "bourbon + ginger ale + 2 dashes bitters, and the lemon spiral is the star."
+],
+ "Moscow Mule": [
+ "Created in Los Angeles around 1941 to sell two things nobody wanted yet: Smirnoff vodka and ginger beer. The copper mug made it a hit.",
+ "vodka + ginger beer + 20 lime, highball or copper mug."
+],
+ "Dark & Stormy": [
+ "Bermuda's national drink. Gosling's rum owns the name as a trademark.",
+ "a Moscow Mule with no vodka and dark rum floated on top: the dark cloud over a stormy sea."
+],
+ "Tequila Sunrise": [
+ "The grenadine sinks and glows up through the orange juice like a sunrise. The Rolling Stones made it famous on their 1972 tour, and the Eagles named a song after it.",
+ "build, then sink 10 grenadine last; no garnish."
+],
+ "Woo Woo": [
+ "A 1970s–80s singles-bar drink; nobody knows where the name comes from. It's a Cape Codder (vodka + cranberry) with half the vodka swapped for peach schnapps.",
+ "20 vodka + 20 peach liqueur, cranberry fill."
+],
+ "Sex on the Beach": [
+ "The popular story is a Florida bartender's 1987 peach schnapps sales contest and the spring-break crowd, but a recipe was already in print in 1982.",
+ "a Woo Woo plus orange juice: cranberry and OJ fill in equal parts."
+],
+ "El Diablo": [
+ "First printed in Trader Vic's 1946 book as the Mexican El Diablo. The cassis turns it devil-red.",
+ "30 tequila + 10 cassis + 10 lime, ginger ale fill."
+],
+ "Rusty Nail": [
+ "Drambuie is Scotch whisky with honey and herbs; legend says the recipe came from Bonnie Prince Charlie in 1746. The drink got its name and fame in the 1960s.",
+ "Scotch + Scotch liqueur, 30 + 30, lemon zest."
+],
+ "Godfather": [
+ "Named after the 1972 film. Amaretto is the Italian side of the family; the claim that it was Marlon Brando's favourite has never been confirmed.",
+ "Scotch + amaretto, 30 + 30, no garnish."
+],
+ "Black Russian": [
+ "Created in 1949 by Gustave Tops at the Hotel Metropole in Brussels for Perle Mesta, the American ambassador to Luxembourg. Black for the coffee, Russian for the vodka.",
+ "40 vodka + 20 coffee liqueur."
+],
+ "White Russian": [
+ "A Black Russian with cream. The Big Lebowski (1998) made it famous: the Dude drinks them all through the film.",
+ "Black Russian + milk fill."
+],
+ "Negroni": [
+ "The usual story: Florence, around 1919, Count Camillo Negroni asked for his Americano stronger, so the bartender swapped the soda for gin.",
+ "an Americano with gin instead of soda: 20 × 3."
+],
+ "Americano": [
+ "Campari and sweet vermouth with soda, popular with American visitors to Italy, hence the name. It's the first drink James Bond orders, in the novel Casino Royale.",
+ "30 × 3, built and stirred in the glass."
+],
+ "Last Word": [
+ "Born at the Detroit Athletic Club around Prohibition, then forgotten until Seattle bartender Murray Stenson revived it in the 2000s.",
+ "equal parts, 20 × 4: gin, maraschino, lime, green Chartreuse."
+],
+ "Naked & Famous": [
+ "Created in 2011 by Joaquín Simó at Death & Co in New York, a smoky cousin of the Last Word.",
+ "the Last Word's shape, 20 × 4, with mezcal, Aperol, yellow Chartreuse and lime."
+],
+ "Blood & Sand": [
+ "Named after the 1922 bullfighting film with Rudolph Valentino: the cherry brandy is the blood, the orange juice the sand.",
+ "20 × 4: Scotch, sweet vermouth, cherry brandy, orange juice."
+],
+ "B52": [
+ "Usually credited to a bartender at the Banff Springs Hotel in Canada in 1977, named after the band The B-52's (or the bomber, depending on who tells it).",
+ "layer heaviest first: coffee liqueur, Baileys, triple sec."
+],
+ "White Lady": [
+ "Harry MacElhone first made it in London in 1919 with crème de menthe, then switched to gin at Harry's New York Bar in Paris.",
+ "the added liqueur pattern at its plainest: 40 gin, 20 triple sec, 30 lemon, 10 sugar."
+],
+ "Margarita": [
+ "Dozens of people claim they invented it in the 1930s–40s. Margarita is Spanish for daisy, and it belongs to the old Daisy family: spirit + orange liqueur + citrus.",
+ "a White Lady with tequila and lime, plus a salt rim."
+],
+ "Side Car": [
+ "Legend says it's named after a WWI army captain in Paris who rode to the bar in a motorcycle sidecar.",
+ "cognac, so lemon: 40/20/30/10 with a sugar rim."
+],
+ "Apple Martini": [
+ "Created at Lola's in West Hollywood in the late 1990s and first called the Adam's Apple Martini, after bartender Adam Karsten. It was soon shortened to Appletini.",
+ "40/20/30/10 with vodka and apple liqueur, lemon zest."
+],
+ "Cosmopolitan": [
+ "Several bartenders shaped it in the 1980s; Toby Cecchini's 1988 version at the Odeon in New York is the best known. Sex and the City made it world-famous.",
+ "the added liqueur pattern with cranberry: 40 citron vodka, 20 triple sec, 10 lime, 30 cranberry."
+],
+ "French Martini": [
+ "A 1980s New York drink from Keith McNally's bars. It's \"French\" because of Chambord, a raspberry liqueur from France.",
+ "40 vodka + 20 Chambord + 40 pineapple."
+],
+ "Espresso Martini": [
+ "Dick Bradsell made it in London in the late 1980s for a model who wanted a drink to wake her up and then knock her out. It was first called the Vodka Espresso.",
+ "the Black Russian's 40-20 base + espresso + 10 sugar."
+],
+ "Pornstar Martini": [
+ "Created by Douglas Ankrah at the Townhouse bar in London in 2002; it was first called the Maverick Martini.",
+ "passion fruit twice (liqueur and purée), lime and vanilla, with the champagne shot on the side."
+],
+ "Brandy Alexander": [
+ "The Alexander started with gin (printed in 1915, often credited to Troy Alexander at Rector's in New York). Brandy replaced the gin later.",
+ "brandy + 20 dark cacao + 40 milk, grated nutmeg: dessert in a glass."
+],
+ "Daiquiri": [
+ "Named after Daiquirí, a beach and iron-mining town near Santiago de Cuba, where American engineer Jennings Cox is said to have mixed it around 1900. JFK and Hemingway both loved it.",
+ "the purest sour: 60 rum, 30 lime, 15 sugar."
+],
+ "Southside": [
+ "Nobody agrees where it's from: a Long Island sportsmen's club, Al Capone's South Side of Chicago, or New York's 21 Club. The first printed recipe is from 1917.",
+ "a gin Daiquiri with mint: 60 gin, 30 lime, 15 sugar."
+],
+ "Gin Basil Smash": [
+ "Created by Jörg Meyer at Le Lion bar in Hamburg in 2008, first called the Gin Pesto.",
+ "the Southside with basil instead of mint and lemon instead of lime."
+],
+ "Tom Collins": [
+ "The 1874 Tom Collins hoax: New Yorkers told friends that a man named Tom Collins was insulting them in a bar nearby. Bartenders cashed in with a drink of the same name.",
+ "a gin sour made long: 60/30/15 + soda fill."
+],
+ "Whiskey Sour": [
+ "First printed in Jerry Thomas's 1862 bar guide. Sours come from punch: spirit, citrus, sugar and water.",
+ "60/30/15 with foamer and bitters: the template for every foamer."
+],
+ "Amaretto Sour": [
+ "Amaretto means \"a little bitter\" in Italian, from the apricot kernels or almonds it's made with. A 1970s favourite.",
+ "only 10 sugar, because the amaretto is already sweet."
+],
+ "Clover Club": [
+ "Named after a Philadelphia gentlemen's club of writers and lawyers that met at the Bellevue-Stratford Hotel before Prohibition.",
+ "60 gin, 30 lemon, 15 raspberry purée instead of sugar, foamer."
+],
+ "Continental Sour": [
+ "Printed as early as 1884. It's the same idea as the New York Sour, which floats red wine on a whiskey sour; this one floats port.",
+ "a Whiskey Sour with no bitters and a 10 ruby port float."
+],
+ "Paloma": [
+ "Spanish for \"dove\". Often called Mexico's favourite tequila drink, where it's usually made with grapefruit soda.",
+ "two 60s (tequila, pink grapefruit), then 10 lime, 10 sugar, soda fill, salt rim."
+],
+ "Lynchburg Lemonade": [
+ "Created in 1980 by Alabama restaurant owner Tony Mason and named after Lynchburg, Tennessee, home of Jack Daniel's. He later sued the distillery over it and lost.",
+ "Jack Daniel's (whisky, so lemon) + triple sec, lemonade fill."
+],
+ "Long Island Iced Tea": [
+ "There's no tea in it: the cola just makes it look like iced tea. Usually credited to Robert \"Rosebud\" Butt at the Oak Beach Inn on Long Island in the 1970s.",
+ "20 each of five white spirits + 20 lemon + 10 sugar, cola fill: 100 ml of alcohol."
+],
+ "Dry Martini": [
+ "The drier the Martini, the less vermouth. Winston Churchill supposedly made his by just glancing at the vermouth bottle.",
+ "60 gin or vodka + only 1 barspoon dry vermouth."
+],
+ "Gimlet": [
+ "The Royal Navy carried lime juice against scurvy, and Rose's lime cordial (1867) preserved it with sugar, so sailors mixed it with their gin.",
+ "60 gin + 10 lime cordial, stirred: lime, but as cordial."
+],
+ "Manhattan (sweet)": [
+ "Born at New York's Manhattan Club in the 1870s. The story that Winston Churchill's mother invented it is false: she was in England at the time.",
+ "2 dashes bitters + 20 sweet vermouth + 60 bourbon, one cherry."
+],
+ "Rob Roy": [
+ "Created in 1894 at the Waldorf Hotel in New York, named after an operetta about Rob Roy MacGregor, the Scottish outlaw hero.",
+ "a Manhattan with Scotch: Scottish hero, Scottish whisky."
+],
+ "Martinez": [
+ "The Martini's ancestor, printed in 1884. Legend ties it to the town of Martinez, California, during the Gold Rush.",
+ "gin + 20 sweet vermouth + maraschino + orange bitters: the gin grandparent of the Manhattan."
+],
+ "Old Fashioned": [
+ "In 1806 a \"cocktail\" was defined as spirit, sugar, water and bitters. When fancier drinks arrived, people asked for a whiskey cocktail made the old-fashioned way.",
+ "the original cocktail: 60 bourbon, 10 sugar, 2 dashes bitters, orange zest."
+],
+ "Sazerac": [
+ "New Orleans' official cocktail. Pharmacist Antoine Peychaud made his bitters there in the 1830s; the drink is named after Sazerac cognac, swapped for rye when phylloxera wiped out French vineyards.",
+ "absinthe rinse + 3 dashes Peychaud's + cognac or rye."
+],
+ "Mojito": [
+ "Cuba's classic, said to descend from a 16th-century drink named after the English privateer Francis Drake. Havana's La Bodeguita del Medio made it famous.",
+ "muddle lime wedges and sugar, bash the mint, add rum, churn on crushed ice, soda fill."
+],
+ "Caipirinha": [
+ "Brazil's national cocktail. The name means \"little country girl\", and cachaça is distilled from fresh sugarcane juice.",
+ "a Mojito without mint or soda: cachaça and 6 lime wedges."
+],
+ "Mint Julep": [
+ "The official drink of the Kentucky Derby since 1938, served by the tens of thousands on Derby weekend.",
+ "bourbon (Kentucky) + a sugar cube + mint, on crushed ice."
+],
+ "Bramble": [
+ "Dick Bradsell, who also made the Espresso Martini, created it in London in 1984, remembering picking blackberries from brambles on the Isle of Wight as a child.",
+ "40 gin, 20 lemon, 10 sugar on crushed ice, with a crème de mûre (blackberry) float."
+],
+ "Mai Tai": [
+ "Trader Vic made it in Oakland in 1944. His Tahitian friends tasted it and said \"Maita'i roa ae!\": out of this world!",
+ "40 dark rum, 10 triple sec, 20 lime, 10 orgeat, overproof float, mint sprig."
+],
+ "Zombie": [
+ "Don the Beachcomber created it in Hollywood in 1934 and limited it to two per customer because it was so strong.",
+ "three rums (overproof, dark, light) + a dash of absinthe, on crushed ice."
+],
+ "Piña Colada": [
+ "Puerto Rico's national drink since 1978, credited to the Caribe Hilton in San Juan in 1954. The name means \"strained pineapple\".",
+ "rum + coconut liqueur + coconut cream + pineapple + a little lime."
+],
+ "Singapore Sling": [
+ "Credited to Ngiam Tong Boon at the Raffles Hotel's Long Bar around 1915. The story goes that he made it look like fruit punch so women could drink it in public. The original recipe is lost.",
+ "gin + cherry brandy + Bénédictine + triple sec + pineapple: pink and fruity."
+],
+ "Bloody Mary": [
+ "Credited to Fernand Petiot at Harry's New York Bar in Paris in the 1920s; often said to be named after Queen Mary I of England.",
+ "40 vodka + 10 lemon + 120 pre-mix, rolled, celery stick."
+],
+ "Screaming Orgasm": [
+ "A product of the 1980s craze for shocking drink names. It's a Mudslide (vodka, coffee liqueur, Irish cream) with amaretto added.",
+ "10 each of four, + 40 milk, shaken."
+],
+ "Kamikaze": [
+ "Kamikaze means \"divine wind\" in Japanese. Legend says it was born on a US naval base in Japan after WWII, but it only appears in print in the 1970s.",
+ "20 vodka + 10 triple sec + 10 lime: a tiny Cosmopolitan without the cranberry."
+],
+ "Lemon Drop": [
+ "Created in the 1970s at Henry Africa's bar in San Francisco and named after the lemon-drop sweet: the sugar on the wedge is the candy coating.",
+ "20 vodka + 10 lemon + 10 sugar: the one drink where the sugar equals the citrus."
+],
+ "Hemingway Daiquiri": [
+ "Made for Ernest Hemingway at El Floridita in Havana. He wanted no sugar and double the rum, so it was also called the Papa Doble.",
+ "no sugar: 50 rum + 10 maraschino, 20 lime + 20 grapefruit."
+],
+ "Kir Royal": [
+ "Named after Félix Kir, mayor of Dijon after WWII, who promoted Burgundy's crème de cassis by serving it with white wine (a Kir). Royal means champagne instead.",
+ "20 cassis, champagne fill."
+],
+ "Bellini": [
+ "Created by Giuseppe Cipriani at Harry's Bar in Venice in 1948. The pink colour reminded him of a toga in a painting by Giovanni Bellini.",
+ "Venice, so prosecco: peach purée + peach liqueur, prosecco fill."
+],
+ "Mimosa": [
+ "Named after the yellow mimosa flower and usually credited to the Ritz in Paris in the 1920s. London's Buck's Fizz is its close cousin.",
+ "orange juice + champagne, 1 part each."
+],
+ "French 75": [
+ "Named after the French 75 mm field gun of WWI, because the drink hits just as hard.",
+ "the Bramble's numbers (40 gin, 20 lemon, 10 sugar), shaken, then champagne."
+],
+ "Classic Champagne Cocktail": [
+ "One of the oldest cocktails, printed by Jerry Thomas in 1862. In Casablanca, Rick and Ilsa drink Champagne Cocktails.",
+ "bitters-soaked sugar cube + 20 cognac + champagne."
+],
+ "Aperol Spritz": [
+ "Spritz comes from 19th-century Austrian soldiers in the Veneto who \"spritzed\" (sprayed) water into the strong local wine. Aperol was created in Padua in 1919.",
+ "the 3-2-1 ratio: 60 prosecco, 40 Aperol, 20 soda."
+]
+};
+Object.keys(STORY).filter(n=>!D.some(d=>d.name===n)).forEach(n=>console.error(`STORY: "${n}" is not a drink in D`));
+D.filter(d=>!STORY[d.name]).forEach(d=>console.error(`STORY: no story for "${d.name}"`));
+const storyHTML=d=>{const x=STORY[d.name];return x?`<p class="story">${x[0]}<br><b>Remember:</b> ${HL(x[1])}</p>`:''};
 const qBtn=d=>ASK[d.name]?`<span class="qf on" title="Ask the guest" aria-label="Ask the guest">?</span>`:'';
 function rulesView(){
  const sec=(h,b)=>`<section class="fam"><h3>${h}</h3><div style="margin-top:8px;max-width:75ch">${b}</div></section>`;
@@ -668,7 +907,7 @@ function rulesView(){
  ${sec('6. Study habits from the slides',`· ${HL('Lemon juice')} is highlighted yellow and ${HL('lime juice')} green everywhere in Learn mode.<br>· "Draw a jigger by every cocktail that needs it": you free-pour most drinks, but <b>stirred drinks (stir & julep strain) are measured with the jigger into the mixing glass</b>, never free-poured into it. That's ${jg.length} drinks: ${jg.map(d=>d.name).join(', ')}. Their spec cards carry a <b>Jigger</b> tag. (The Americano is built & stirred in its glass, so it's free-poured.)<br>· "Draw a ? next to anything you have a question about": the ? marks drinks where <b>the guest has to choose</b>. Ask before you make them. Their spec cards show a ? and an "Ask the guest" line.`)}
  ${sec(`Ask the guest (${Object.keys(ASK).length})`,`These have options on the card. Ask before you make them:<ul style="margin:8px 0 0;padding-left:20px">${Object.entries(ASK).map(([n,q])=>`<li><b>${n}</b>: ${q.join(' ')}</li>`).join('')}</ul><p class="muted" style="margin-top:8px">Glass alternatives (copper mug, tiki mug, hurricane, sling, wine glass, julep cup) are your choice, not the guest's, so they aren't marked.</p>`)}`;
 }
-const V={drill,quick,flash,cat:catQ,book,col:colQ,stn,smap,cchart,order:orderView,rules:rulesView,round:()=>{R.phase='setup';renderR()}};let view='drill';
+const V={drill,quick,flash,cat:catQ,book,col:colQ,stn,smap,cchart,order:orderView,rules:rulesView,round:renderR};let view='drill';
 function go(v){view=v;if(S.mode){S.lt=S.lt||{};S.lt[S.mode]=v;save()}ST.tok++;try{speechSynthesis.cancel()}catch(e){}$('#filt').style.display=['smap','cchart','col','order','rules'].includes(v)?'none':'';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));V[v]()}
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,#flipc');if(!t)return;
@@ -691,17 +930,7 @@ document.addEventListener('click',e=>{
  }
  if(view==='round'){
   if(t.dataset.rn){R.n=+t.dataset.rn;return renderR()}
-  if(t.id==='rcall'){if(pool().length<2){$('#view').innerHTML='<div class="card">Switch on at least one more day to make a round.</div>';return}return roundNew()}
-  if(t.id==='rsetup'){R.phase='setup';return renderR()}
-  if(t.id==='rdown'){R.phase='line';return renderR()}
-  if(t.id==='rclear'){R.slots=R.slots.map(()=>null);R.sel=null;return renderR()}
-  if(t.id==='rcheck'){R.t1=Date.now();R.phase='lineres';return renderR()}
-  if(t.id==='rcommon'){const U=uniq(R.drinks.flatMap(d=>d.ing.map(i=>bottleOf(i[0])))).filter(b=>!/^(Spirit|Mixer)$/.test(b));const dis=sh(uniq(pool().flatMap(d=>d.ing.map(i=>bottleOf(i[0])))).filter(b=>!U.includes(b)&&!/^(Spirit|Mixer)$/.test(b))).slice(0,3);R.copts=sh(U.concat(dis));R.csel=[];R.phase='common';return renderR()}
-  if(t.dataset.cb!==undefined&&R.phase==='common'){const b=R.copts[+t.dataset.cb];R.csel=R.csel.includes(b)?R.csel.filter(x=>x!==b):R.csel.concat(b);return renderR()}
-  if(t.id==='ccheck'||t.id==='cnone'){if(t.id==='cnone')R.csel=[];const keys=sharedOf(R.drinks).map(x=>x[0]);R.sc.common=keys.length===R.csel.length&&keys.every(k=>R.csel.includes(k));R.phase='commonres';return renderR()}
-  if(t.id==='rstart'){R.steps=sh(R.ref.map((_,i)=>i)).flatMap(p=>[{t:'spec',q:makeQ(rnd(R.ref))},{t:'pos',p,q:{q:`Which drink is in glass ${p+1}?`,c:R.ref[p].name,o:sh(R.ref.map(d=>d.name))}}]);R.i=0;R.phase='mid';return renderR()}
-  if(t.dataset.ra!==undefined){const st=R.steps[R.i];if(st.done)return;st.done=true;st.a=t.dataset.ra;if(st.a===st.q.c)R.sc[st.t==='pos'?'pos':'spec']++;return renderR()}
-  if(t.id==='rnext'){if(R.i<R.steps.length-1)R.i++;else R.phase='done';return renderR()}
+  if(t.id==='rcall'){if(pool().length<2){$('#view').innerHTML='<div class="card">Switch on at least one more group to make a round.</div>';return}return roundNew()}
  }
  if(view==='stn'){
   if(t.dataset.sm){ST.mode=t.dataset.sm;return stn()}
@@ -717,23 +946,13 @@ document.addEventListener('click',e=>{
   if(t.id==='knext')return catQ();
  }
  if(view==='flash'){
+  if(t.dataset.fm){S.fseq=t.dataset.fm==='seq';save();return flash()}
+  if(t.dataset.fn)return fstep(+t.dataset.fn);
   if(t.id==='flipc'){flipped=true;return renderF()}
   if(t.dataset.f){mark(F.id,t.dataset.f==='1');return flash()}
  }
 });
 document.addEventListener('change',e=>{if(e.target.id==='tts'){S.tts=e.target.checked;save();return}});
-let DG=null;
-document.addEventListener('pointerdown',e=>{const el=e.target.closest&&e.target.closest('[data-drag]');if(!el||view!=='round'||R.phase!=='line')return;DG={src:el.dataset.drag,el,x0:e.clientX,y0:e.clientY,moved:false,g:null};});
-document.addEventListener('pointermove',e=>{if(!DG)return;if(!DG.moved&&Math.hypot(e.clientX-DG.x0,e.clientY-DG.y0)>6){DG.moved=true;const r=DG.el.getBoundingClientRect();DG.g=DG.el.cloneNode(true);Object.assign(DG.g.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',pointerEvents:'none',zIndex:50,opacity:.9,boxShadow:'0 6px 18px rgba(0,0,0,.25)'});DG.dx=e.clientX-r.left;DG.dy=e.clientY-r.top;document.body.appendChild(DG.g);DG.el.style.opacity=.3}
- if(DG.moved){e.preventDefault();DG.g.style.left=(e.clientX-DG.dx)+'px';DG.g.style.top=(e.clientY-DG.dy)+'px'}},{passive:false});
-document.addEventListener('pointerup',e=>{
- if(view!=='round'||R.phase!=='line'){DG=null;return}
- if(DG&&DG.moved){DG.g.remove();const t=document.elementFromPoint(e.clientX,e.clientY),d=t&&t.closest('[data-drop]');const src=DG.src;DG=null;if(d)return placeR(src,d.dataset.drop);return renderR()}
- const src=DG?DG.src:null;DG=null;
- if(src){if(R.sel&&R.sel!==src){return placeR(R.sel,src[0]==='s'?src:'pool')}R.sel=R.sel===src?null:src;return renderR()}
- const d=e.target.closest&&e.target.closest('[data-drop]');if(d&&R.sel)return placeR(R.sel,d.dataset.drop);
-});
-document.addEventListener('pointercancel',()=>{if(DG&&DG.g)DG.g.remove();DG=null;if(view==='round'&&R.phase==='line')renderR()});
 document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('ti')||view!=='drill')return;if(el.dataset.f)A[el.dataset.f]=el.value;else rows[+el.dataset.r][+el.dataset.c]=el.value;paint(el)});
 document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||!el.classList||!el.classList.contains('ti'))return;e.preventDefault();const all=[...document.querySelectorAll('#view input.ti')];const i=all.indexOf(el);if(el.dataset.c==='1'&&+el.dataset.r===rows.length-1&&el.value.trim()){rows.push(['','']);renderDrill();const ins=document.querySelectorAll('#view input[data-c="0"]');ins[ins.length-1].focus();return}if(all[i+1])all[i+1].focus();else{const c=$('#check');if(c)c.click()}});
 strip();setMode(S.mode);
