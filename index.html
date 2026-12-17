@@ -111,6 +111,21 @@ mark.hly,mark.hlg,mark.tape{border-radius:3px;padding:0 3px}mark.tape{display:in
 @media (prefers-reduced-motion:no-preference){.res,.spec{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 mark.thl{background:#ffe55c;color:#1a1a1a;border-radius:3px;padding:0 3px}mark.thl b{color:inherit}
 .thx{max-width:75ch;line-height:1.5}.thx h4{font:800 19px Archivo,sans-serif;margin:24px 0 6px}.thx p{margin:8px 0}.thx ul,.thx ol{margin:6px 0;padding-left:22px}.thx li{margin:3px 0}.thx li>ul,.thx li>ol{margin:2px 0}.thx .thtab{overflow-x:auto;margin:10px 0}.thx table{font-size:14px}
+#view{--pa:var(--red);--pb:light-dark(#4b5563,#a7b0bd);--pc:var(--ok)}
+.piles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pile{border-radius:10px;padding:10px 12px;border:1.5px solid var(--line)}.pile b{display:block;font:800 26px Archivo,sans-serif}.pile span{font-size:13px;color:var(--mute)}
+.pile.a{background:var(--badbg);border-color:var(--pa)}.pile.a b{color:var(--pa)}.pile.b{background:var(--panel);border-color:var(--pb)}.pile.b b{color:var(--pb)}.pile.c{background:var(--okbg);border-color:var(--pc)}.pile.c b{color:var(--pc)}
+.fbar{height:8px;border-radius:99px;background:var(--panel);overflow:hidden;margin:10px 0 16px;display:flex}.fbar i{display:block;height:100%}
+.fmodes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}.fm{border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;text-align:left;border-radius:10px;min-height:44px;font:600 15px Inter,sans-serif;cursor:pointer}
+.fm small{display:block;font-weight:500;color:var(--mute);font-size:13px}.fm.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}.fm.on small{color:var(--bg);opacity:.8}
+.fcard{min-height:300px;display:flex;flex-direction:column}.ftop{display:flex;justify-content:space-between;align-items:center;color:var(--mute);font-size:14px;margin-bottom:10px}
+.ftime{font:800 22px Archivo,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}.ftime.over{color:var(--red)}
+.fname{font:800 clamp(30px,8vw,44px)/1.05 Archivo,sans-serif;margin:auto 0;text-align:center;text-wrap:balance;padding:24px 0}
+.fflip{width:100%;margin-top:14px;border:0;border-radius:10px;min-height:48px;background:var(--ink);color:var(--bg);font:700 18px Archivo,sans-serif;padding:14px;cursor:pointer}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.facts button{border:0;border-radius:10px;color:light-dark(#fff,#141112);padding:12px 8px;min-height:48px;font:600 15px/1.2 Inter,sans-serif;cursor:pointer}
+.facts .pa{background:var(--pa)}.facts .pb{background:var(--pb)}.facts .pc{background:var(--pc)}.facts .pc:disabled{opacity:.35;cursor:not-allowed}
+.fdone{text-align:center;margin:auto 0}.fdone b{font:800 30px Archivo,sans-serif;display:block}.fsay{background:var(--badbg);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.ffoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px;color:var(--mute);font-size:13px}.ffoot button{background:none;border:1.5px solid var(--line);color:var(--mute);padding:6px 12px;min-height:40px;border-radius:10px;cursor:pointer}
 </style></head><body>
 <header class="band"><div class="wrap">
 <div class="hrow"><h1>Cocktail drill</h1><button class="tgl" id="tgl" role="switch" aria-checked="false" data-toggle="1"><span class="tk"><span class="kn"></span></span>Practice mode</button></div>
@@ -412,21 +427,70 @@ function renderK(){
  ${K.done?`<div class="res ${K.a===c?'ok':'bad'}"><div class="score">${K.a===c?'Correct.':'Answer: '+GN(d.day)}</div><div style="margin-top:6px"><b>Template:</b> ${FAM[d.fam].tpl}<br><b>${d.name}:</b> ${d.diff}</div></div><div class="row"><button class="go" id="knext">Next drink</button></div>`:''}</div>`;
 }
 
-/* ---------- Flashcards ---------- */
-let F,flipped;
-/* Random: weighted by mastery, with Missed / Got it buttons. In order: every drink in Spec book order, no scoring. */
-function flash(){flipped=false;if(S.fseq){const L=bookOrder(),i=L.findIndex(d=>d.id===S.fid);F=L[i<0?0:i];S.fid=F.id;save()}else F=pick();renderF()}
-function fstep(k){const L=bookOrder(),n=L.length;F=L[((L.findIndex(d=>d.id===F.id)+k)%n+n)%n];S.fid=F.id;save();flipped=false;renderF();try{window.scrollTo(0,0)}catch(e){}}
-function renderF(){
- const L=S.fseq?bookOrder():null,i=L?L.findIndex(d=>d.id===F.id):-1;
- const head=`<div class="sub" style="margin-bottom:14px"><button class="b ${S.fseq?'':'sel'}" data-fm="rand">Random</button><button class="b ${S.fseq?'sel':''}" data-fm="seq">In order</button>${L?`<span class="muted" style="align-self:center;margin-left:4px">${i+1} / ${L.length}</span>`:''}</div>`;
- const nav=L?`<div class="row"><button class="go alt" data-fn="-1">← Previous</button><button class="go" data-fn="1">${i===L.length-1?'Start again':'Next →'}</button></div>`:'';
- $('#view').innerHTML=head+(flipped?`${specHTML(F)}<div class="tip"><b>${FAM[F.fam].name}:</b> ${FAM[F.fam].tpl}<br><b>${F.name}:</b> ${F.diff}</div>${L?nav:`<div class="row"><button class="go alt" data-f="0">Missed something</button><button class="go" data-f="1">Got it all</button></div>`}`
- :`<div class="card flip" id="flipc"><h2>${F.name}</h2><p class="meta">Say it out loud: glass → ice → method → ingredients with amounts → garnish → variations. Then tap to reveal.</p></div>${nav}`);
+/* ---------- Flashcards: three piles (A don't know, B right but slow, C right under 15 s) ---------- */
+/* Piles live in S.fp (drink id -> 'U' unsorted | 'A' | 'B' | 'C'). C also counts as correct for the mastery dots; A resets them. */
+S.fp=S.fp||{};D.forEach(d=>{if(!S.fp[d.id])S.fp[d.id]='U'});
+const FMODES=[
+ {k:'sort',t:'1 · First sort',d:'Cards not sorted yet'},
+ {k:'learn',t:'2 · Learn pile A',d:'8 at a time until all 8 leave A'},
+ {k:'speed',t:'3 · Speed: B + C',d:'Everything you know, against the clock'},
+ {k:'checkc',t:'4 · Check pile C',d:'Still fast?'},
+ {k:'test',t:'5 · Full test',d:`All ${D.length}, timed, with a score`}
+];
+let FS={mode:null,q:[],cur:null,flipped:false,t0:0,dt:0,res:[],batch:0},ftick=null;
+const fids=p=>D.filter(d=>S.fp[d.id]===p);
+function flash(){clearInterval(ftick);if(FS.cur&&FS.flipped)return fback();if(FS.cur){FS.q.unshift(FS.cur);return fnext()}ffinish()}
+function fhead(){
+ const n={U:fids('U').length,A:fids('A').length,B:fids('B').length,C:fids('C').length},N=D.length;
+ return `<div class="piles"><div class="pile a"><b>${n.A}</b><span>A · don't know</span></div><div class="pile b"><b>${n.B}</b><span>B · right, slow</span></div><div class="pile c"><b>${n.C}</b><span>C · under 15 s</span></div></div>
+ <div class="fbar"><i style="width:${n.C/N*100}%;background:var(--pc)"></i><i style="width:${n.B/N*100}%;background:var(--pb)"></i><i style="width:${n.A/N*100}%;background:var(--pa)"></i></div>
+ <p class="muted" style="margin:-6px 0 14px">${n.U?`${n.U} cards not sorted yet: finish 1 · First sort`:`All ${N} sorted`}</p>
+ <div class="fmodes">${FMODES.map(m=>`<button class="fm ${FS.mode===m.k?'on':''}" data-fmode="${m.k}">${m.t}<small>${m.k==='sort'?(n.U?n.U+' left to sort':'Done'):m.d}</small></button>`).join('')}</div>`;
+}
+const fstage=h=>{$('#view').innerHTML=fhead()+`<div class="card fcard">${h}</div><div class="ffoot"><span>Keys: space = flip · 1 wrong · 2 slow · 3 fast</span><button id="freset">Reset all piles</button></div>`};
+function fstart(k){
+ FS={mode:k,q:[],cur:null,flipped:false,res:[],batch:0};
+ if(k==='sort')FS.q=sh(fids('U'));
+ else if(k==='test')FS.q=sh(D);
+ else if(k==='speed')FS.q=sh(D.filter(d=>S.fp[d.id]==='B'||S.fp[d.id]==='C'));
+ else if(k==='checkc')FS.q=sh(fids('C'));
+ else if(k==='learn'){FS.q=sh(fids('A')).slice(0,8);FS.batch=FS.q.length}
+ fnext();try{$('.fcard').scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}
+}
+function fnext(){
+ clearInterval(ftick);
+ if(FS.mode==='learn'&&!FS.q.length){const more=fids('A').length;if(more){FS.q=sh(fids('A')).slice(0,8);FS.batch=FS.q.length;FS.cur=null;return fstage(`<div class="fdone"><b>Batch done</b>Next ${FS.batch} cards from pile A are ready.<br><button class="fflip" id="fgo" style="max-width:280px">Start next batch</button></div>`)}}
+ if(!FS.q.length)return ffinish();
+ FS.cur=FS.q.shift();FS.flipped=false;FS.t0=performance.now();FS.dt=0;ffront();
+ ftick=setInterval(()=>{const el=$('#ft');if(!el||view!=='flash')return clearInterval(ftick);const s=(performance.now()-FS.t0)/1000;el.textContent=s.toFixed(0)+' s';el.classList.toggle('over',s>15)},200);
+}
+const fleft=()=>FS.mode==='learn'?`${FS.q.length+1} left in this batch · ${fids('A').length} in A`:`${FS.q.length+1} left`;
+function ffront(){fstage(`<div class="ftop"><span>${fleft()}</span><span class="ftime" id="ft">0 s</span></div><div class="fname">${FS.cur.name}</div><p class="muted" style="text-align:center">Say it out loud now: glass, ice, method, ingredients with ml, garnish</p><button class="fflip" id="fflip">Flip</button>`)}
+function fback(){
+ const d=FS.cur,s=FS.dt/1000,over=s>15;
+ fstage(`<div class="ftop"><span>${fleft()}</span><span class="ftime ${over?'over':''}">${s.toFixed(1)} s</span></div>${specHTML(d)}<div class="tip"><b>${FAM[d.fam].name}:</b> ${FAM[d.fam].tpl}<br><b>${d.name}:</b> ${d.diff}</div>
+ <div class="facts"><button class="pa" data-fr="A">Wrong<br><small>stays in A</small></button><button class="pb" data-fr="B">Right, slow<br><small>to B</small></button><button class="pc" data-fr="C" ${over?'disabled title="Over 15 seconds"':''}>Right, fast<br><small>to C</small></button></div>`);
+}
+function fflip(){if(!FS.cur||FS.flipped)return;FS.flipped=true;FS.dt=performance.now()-FS.t0;clearInterval(ftick);fback()}
+function fanswer(r){
+ if(!FS.flipped||!FS.cur)return;const d=FS.cur;
+ if(r==='C'&&FS.dt>15000)return;
+ S.fp[d.id]=r;if(r!=='B')mark(d.id,r==='C');else save();FS.res.push({d,r,dt:FS.dt});
+ if(r==='A'&&FS.mode==='learn'){FS.q.push(d);FS.cur=null;return fstage(`<div class="fdone"><b>Say it again</b><div class="fsay">Read the back out loud once, look away, and say the whole card again. It comes back later in this batch.</div><button class="fflip" id="fgo">Next card</button></div>`)}
+ fnext();
+}
+function ffinish(){
+ clearInterval(ftick);FS.cur=null;
+ const n=FS.res.length,f=FS.res.filter(x=>x.r==='C').length,sl=FS.res.filter(x=>x.r==='B').length,w=FS.res.filter(x=>x.r==='A').length;
+ const avg=n?(FS.res.reduce((a,x)=>a+x.dt,0)/n/1000).toFixed(1):0;
+ const miss=FS.res.filter(x=>x.r!=='C').map(x=>x.d.name);
+ if(!FS.mode)return fstage(`<div class="fdone"><b>Pick a step above</b>Start with 1 · First sort. Your piles are saved in this browser.</div>`);
+ const m=FS.mode;FS.mode=null;FS.res=[];
+ fstage(`<div class="fdone"><b>${m==='learn'?'Pile A is empty':m==='sort'?(n?'Sort done':'Everything is sorted'):'Round done'}</b>${n?`${f} fast · ${sl} slow · ${w} wrong · average ${avg} s`:'Nothing in this pile.'}${miss.length?`<p class="muted" style="margin-top:12px">Not fast yet: ${miss.join(', ')}</p>`:''}</div>`);
 }
 
 /* ---------- Spec book ---------- */
-/* The one drink order: groups as in GROUPS, then recipe order. Spec book and Flashcards "In order" use it. */
+/* The one drink order: groups as in GROUPS, then recipe order. The Spec book uses it. */
 const bookOrder=()=>Object.keys(FAM).flatMap(k=>pool().filter(d=>d.fam===k));
 function book(){
  $('#view').innerHTML=Object.entries(FAM).map(([k,f])=>{const ds=bookOrder().filter(d=>d.fam===k);if(!ds.length)return '';return `<section class="fam"><h3>${f.name} (${ds.length})</h3><div style="margin:6px 0 14px;max-width:75ch">${f.tip}</div><div class="grid">${ds.map(specHTML).join('')}</div></section>`}).join('')+(()=>{const sb=sharedOf(pool()).sort((a,b)=>b[1].length-a[1].length);return sb.length?`<section class="fam"><h3>Shared bottles (${sb.length})</h3><p>Every bottle used by more than one of the drinks you're drilling, with the amount in each. When two of these land in one order, that bottle gets picked up once.</p><table class="stack"><thead><tr><th>Bottle</th><th>Drinks and amounts</th></tr></thead><tbody>${sb.map(([b,v])=>`<tr><td><b>${b}</b></td><td>${uniq(v.map(x=>x.a)).sort((a,b)=>(parseFloat(a)||999)-(parseFloat(b)||999)).map(a=>`<b>${fmt(a)}</b>: ${v.filter(x=>x.a===a).map(x=>x.d.name).join(', ')}`).join('<br>')}</td></tr>`).join('')}</tbody></table></section>`:''})();
@@ -917,7 +981,7 @@ function theoryView(){
  $('#view').innerHTML=`<div class="card"><h2 style="font-size:28px">Theory</h2><p class="meta">From the lecture slides and book pages. <mark class="thl"><b>Highlighted</b></mark> = highlighted yellow on the slide (very important). ✍️ = your handwritten note.</p><div class="days" style="margin-top:14px">${THEORY.map((x,k)=>`<button class="b ${k===i?'sel':''}" data-th="${k}">${x[0]}</button>`).join('')}</div></div><section class="fam"><h3>${t}</h3><div class="thx">${h}</div></section>`;
 }
 const V={drill,quick,flash,cat:catQ,book,col:colQ,stn,smap,cchart,order:orderView,rules:rulesView,theory:theoryView,round:renderR};let view='drill';
-function go(v){view=v;if(S.mode){S.lt=S.lt||{};S.lt[S.mode]=v;save()}ST.tok++;try{speechSynthesis.cancel()}catch(e){}$('#filt').style.display=['smap','cchart','col','order','rules','theory'].includes(v)?'none':'';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));V[v]()}
+function go(v){view=v;if(S.mode){S.lt=S.lt||{};S.lt[S.mode]=v;save()}ST.tok++;try{speechSynthesis.cancel()}catch(e){}$('#filt').style.display=['smap','cchart','col','order','rules','theory','flash'].includes(v)?'none':'';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('act',b.dataset.v===v));V[v]()}
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,#flipc');if(!t)return;
  if(t.dataset.toggle)return setMode(S.mode==='practice'?'learn':'practice');
@@ -956,14 +1020,16 @@ document.addEventListener('click',e=>{
   if(t.id==='knext')return catQ();
  }
  if(view==='flash'){
-  if(t.dataset.fm){S.fseq=t.dataset.fm==='seq';save();return flash()}
-  if(t.dataset.fn)return fstep(+t.dataset.fn);
-  if(t.id==='flipc'){flipped=true;return renderF()}
-  if(t.dataset.f){mark(F.id,t.dataset.f==='1');return flash()}
+  if(t.dataset.fmode)return fstart(t.dataset.fmode);
+  if(t.id==='fflip')return fflip();
+  if(t.dataset.fr)return fanswer(t.dataset.fr);
+  if(t.id==='fgo')return fnext();
+  if(t.id==='freset'){if(t.dataset.sure){D.forEach(d=>S.fp[d.id]='U');save();FS={mode:null,q:[],cur:null,flipped:false,res:[],batch:0};return ffinish()}t.dataset.sure=1;t.textContent='Tap again to reset';return}
  }
 });
 document.addEventListener('change',e=>{if(e.target.id==='tts'){S.tts=e.target.checked;save();return}});
 document.addEventListener('input',e=>{const el=e.target;if(!el.classList||!el.classList.contains('ti')||view!=='drill')return;if(el.dataset.f)A[el.dataset.f]=el.value;else rows[+el.dataset.r][+el.dataset.c]=el.value;paint(el)});
+document.addEventListener('keydown',e=>{if(view==='flash'&&!(e.target.closest&&e.target.closest('input,textarea,select'))&&!e.metaKey&&!e.ctrlKey&&!e.altKey){if(e.key===' '){e.preventDefault();if(FS.cur&&!FS.flipped)fflip();else if($('#fgo'))fnext();return}if(['1','2','3'].includes(e.key))return fanswer({1:'A',2:'B',3:'C'}[e.key])}});
 document.addEventListener('keydown',e=>{const el=e.target;if(e.key!=='Enter'||!el.classList||!el.classList.contains('ti'))return;e.preventDefault();const all=[...document.querySelectorAll('#view input.ti')];const i=all.indexOf(el);if(el.dataset.c==='1'&&+el.dataset.r===rows.length-1&&el.value.trim()){rows.push(['','']);renderDrill();const ins=document.querySelectorAll('#view input[data-c="0"]');ins[ins.length-1].focus();return}if(all[i+1])all[i+1].focus();else{const c=$('#check');if(c)c.click()}});
 strip();setMode(S.mode);
 }
